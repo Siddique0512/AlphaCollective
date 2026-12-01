@@ -360,17 +360,18 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-[450px] bg-[radial-gradient(ellipse_at_top,rgba(215,25,32,0.12)_0%,rgba(168,168,165,0.03)_50%,transparent_80%)] pointer-events-none" />
 
       {/* Top Application Bar */}
-      <header className="sticky top-0 z-40 bg-[#0B0B0C]/90 backdrop-blur-md border-b border-[#1E1E22] py-4 px-4 sm:px-8">
-        <div className="max-w-4xl mx-auto flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#0B0B0C]/90 backdrop-blur-md border-b border-[#1E1E22] py-3 px-4 sm:py-4 sm:px-8">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-xs font-mono font-medium text-[#A8A8A5] hover:text-white transition-colors cursor-pointer group"
+            className="min-h-[44px] inline-flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono font-medium text-[#A8A8A5] hover:text-white transition-colors cursor-pointer group shrink-0"
           >
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform text-[#D71920]" />
-            <span>BACK TO WEBSITE</span>
+            <span className="sm:hidden">BACK</span>
+            <span className="hidden sm:inline">BACK TO WEBSITE</span>
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <AlphaShieldLogo variant="badge" />
             <span className="hidden sm:inline-block text-[11px] font-mono text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded border border-[#10B981]/25">
               ● APPLICATIONS ACTIVE
@@ -380,17 +381,17 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-16 relative z-10">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-16 relative z-10">
         {!submittedAppId ? (
           <div>
             {/* Page Header */}
-            <div className="text-center mb-10 space-y-3">
+            <div className="text-center mb-8 sm:mb-10 space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D71920]/15 text-[#EF4444] border border-[#D71920]/30 text-xs font-mono font-bold uppercase tracking-wider">
                 <Shield className="w-3.5 h-3.5" />
                 MEMBERSHIP APPLICATION
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-sans font-bold text-white uppercase tracking-tight">
+              <h1 className="text-2xl sm:text-5xl font-sans font-bold text-white uppercase tracking-tight leading-tight">
                 ALPHA COLLECTIVE DISCORD APPLICATION
               </h1>
 
@@ -415,10 +416,10 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
             )}
 
             {/* Application Form */}
-            <form onSubmit={handleSubmit} noValidate className="space-y-8">
+            <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-8">
               {/* SECTION 1: IDENTITY & SOCIALS */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
-                <div className="border-b border-[#1E1E22] pb-3 flex items-center justify-between">
+              <div className="p-4 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-5 sm:space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
+                <div className="border-b border-[#1E1E22] pb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-mono font-bold text-white uppercase tracking-wider">
                     <span className="w-5 h-5 rounded bg-[#D71920] text-white flex items-center justify-center text-[10px]">
                       1
@@ -432,7 +433,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 1. Name */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-fullName"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -455,7 +456,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                       onChange={(e) => handleFieldChange('fullName', e.target.value)}
                       onBlur={() => handleFieldBlur('fullName')}
                       placeholder="e.g. Alex or Guro"
-                      className={`w-full px-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
+                      className={`w-full px-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
                         isFieldInvalid('fullName')
                           ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                           : focusedField === 'fullName'
@@ -483,7 +484,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 2. X Username */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-xUsername"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -506,7 +507,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                       onChange={(e) => handleFieldChange('xUsername', e.target.value)}
                       onBlur={() => handleFieldBlur('xUsername')}
                       placeholder="For Example: @AlphaCollective"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
                         isFieldInvalid('xUsername')
                           ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                           : focusedField === 'xUsername'
@@ -535,7 +536,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 3. Discord Username & ID */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-discordHandle"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -560,7 +561,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                       }
                       onBlur={() => handleFieldBlur('discordHandle')}
                       placeholder="e.g. finisher or finisher#0000"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
                         isFieldInvalid('discordHandle')
                           ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                           : focusedField === 'discordHandle'
@@ -591,8 +592,8 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
               </div>
 
               {/* SECTION 2: EXPERIENCE & FOCUS */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
-                <div className="border-b border-[#1E1E22] pb-3 flex items-center justify-between">
+              <div className="p-4 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-5 sm:space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
+                <div className="border-b border-[#1E1E22] pb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-mono font-bold text-white uppercase tracking-wider">
                     <span className="w-5 h-5 rounded bg-[#D71920] text-white flex items-center justify-center text-[10px]">
                       2
@@ -623,7 +624,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                             handleFieldFocus('yearsInWeb3');
                             handleFieldChange('yearsInWeb3', opt);
                           }}
-                          className={`p-3 rounded-xl border text-xs font-mono text-center transition-all cursor-pointer ${
+                          className={`min-h-[48px] p-3 rounded-xl border text-xs font-mono text-center flex items-center justify-center transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-[#D71920] text-white font-bold border-[#D71920] shadow-[0_0_15px_rgba(215,25,32,0.3)]'
                               : 'bg-[#0B0B0C] text-[#A8A8A5] border-[#242428] hover:text-white hover:border-[#EF4444]'
@@ -644,7 +645,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 5. Primary Areas of Focus */}
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       id="field-focusAreas"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -672,7 +673,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                           key={item.id}
                           type="button"
                           onClick={() => toggleFocusArea(item.id)}
-                          className={`p-3 rounded-xl border text-left text-xs font-sans transition-all flex items-center gap-2.5 cursor-pointer ${
+                          className={`min-h-[48px] p-3 rounded-xl border text-left text-xs font-sans transition-all flex items-center gap-2.5 cursor-pointer ${
                             active
                               ? 'bg-[#1C1C22] text-white border-[#D71920]'
                               : 'bg-[#0B0B0C] text-[#888885] border-[#222226] hover:text-white hover:border-[#EF4444]'
@@ -687,7 +688,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                           >
                             {active && <Check className="w-3 h-3" />}
                           </span>
-                          <span className="truncate">{item.label}</span>
+                          <span className="leading-snug">{item.label}</span>
                         </button>
                       );
                     })}
@@ -719,14 +720,14 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                             handleFieldFocus('weeklyActivity');
                             handleFieldChange('weeklyActivity', opt);
                           }}
-                          className={`p-3 rounded-xl border text-left text-xs font-mono transition-all flex items-center justify-between cursor-pointer ${
+                          className={`min-h-[48px] p-3 rounded-xl border text-left text-xs font-mono transition-all flex items-center justify-between gap-2 cursor-pointer ${
                             isSelected
                               ? 'bg-[#1C1C22] text-white border-[#EF4444] font-semibold ring-1 ring-[#EF4444]/40'
                               : 'bg-[#0B0B0C] text-[#888885] border-[#222226] hover:text-white hover:border-[#EF4444]'
                           }`}
                         >
-                          <span>{opt}</span>
-                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#10B981]" />}
+                          <span className="leading-snug">{opt}</span>
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />}
                         </button>
                       );
                     })}
@@ -741,7 +742,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 7. Wallet Address (Optional with validation) */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-walletAddress"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -767,7 +768,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                       }
                       onBlur={() => handleFieldBlur('walletAddress')}
                       placeholder="0x... or Solana public key"
-                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-sm font-mono placeholder:text-[#555558] focus:outline-none transition-all ${
+                      className={`w-full pl-10 pr-4 py-3 rounded-xl text-white text-base sm:text-sm font-mono placeholder:text-[#555558] focus:outline-none transition-all ${
                         isFieldInvalid('walletAddress')
                           ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                           : focusedField === 'walletAddress'
@@ -794,8 +795,8 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
               </div>
 
               {/* SECTION 3: VALUE ADD & COMMUNITY CONTRIBUTIONS */}
-              <div className="p-6 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
-                <div className="border-b border-[#1E1E22] pb-3 flex items-center justify-between">
+              <div className="p-4 sm:p-8 rounded-2xl bg-[#141416] border border-[#222226] space-y-5 sm:space-y-6 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
+                <div className="border-b border-[#1E1E22] pb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-mono font-bold text-white uppercase tracking-wider">
                     <span className="w-5 h-5 rounded bg-[#D71920] text-white flex items-center justify-center text-[10px]">
                       3
@@ -809,7 +810,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 8. Why Join */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-whyJoin"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -835,7 +836,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                     onChange={(e) => handleFieldChange('whyJoin', e.target.value)}
                     onBlur={() => handleFieldBlur('whyJoin')}
                     placeholder="Explain what value you hope to gain and what insights, alpha, or energy you will bring to the collective..."
-                    className={`w-full px-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
+                    className={`w-full px-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
                       isFieldInvalid('whyJoin')
                         ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                         : focusedField === 'whyJoin'
@@ -856,7 +857,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 9. Values to bring to Alpha Collective */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-valuesBrought"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -884,7 +885,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                     }
                     onBlur={() => handleFieldBlur('valuesBrought')}
                     placeholder="Highlight the specific values, strengths, consistency, research, or network alpha you will contribute to the group..."
-                    className={`w-full px-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
+                    className={`w-full px-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
                       isFieldInvalid('valuesBrought')
                         ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                         : focusedField === 'valuesBrought'
@@ -905,7 +906,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
 
                 {/* 10. Previous Communities */}
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label
                       htmlFor="field-previousCommunities"
                       className="text-xs font-mono text-[#C8C8C5] block font-semibold"
@@ -933,7 +934,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                     }
                     onBlur={() => handleFieldBlur('previousCommunities')}
                     placeholder="e.g. Mod at @ProjectX, Core member at @DaoY, Alpha caller at..."
-                    className={`w-full px-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
+                    className={`w-full px-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all leading-relaxed ${
                       isFieldInvalid('previousCommunities')
                         ? 'border-2 border-[#EF4444] bg-[#EF4444]/10 ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                         : focusedField === 'previousCommunities'
@@ -972,7 +973,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                     }
                     onBlur={() => handleFieldBlur('referralSource')}
                     placeholder="e.g. Recommended by @NFTGuroETH, X timeline, Collab partner raffle"
-                    className={`w-full px-4 py-3 rounded-xl text-white text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
+                    className={`w-full px-4 py-3 rounded-xl text-white text-base sm:text-sm font-sans placeholder:text-[#555558] focus:outline-none transition-all ${
                       focusedField === 'referralSource'
                         ? 'border-2 border-[#EF4444] bg-[#0B0B0C] ring-2 ring-[#EF4444]/40 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
                         : 'border border-[#26262B] bg-[#0B0B0C] focus:border-[#EF4444] focus:ring-2 focus:ring-[#EF4444]/40'
@@ -986,7 +987,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 px-8 rounded-xl bg-[#D71920] hover:bg-[#B8151B] text-white font-sans font-bold text-sm uppercase tracking-wider transition-all shadow-[0_4px_24px_rgba(215,25,32,0.35)] hover:shadow-[0_6px_30px_rgba(215,25,32,0.5)] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full min-h-[48px] py-4 px-8 rounded-xl bg-[#D71920] hover:bg-[#B8151B] text-white font-sans font-bold text-sm uppercase tracking-wider transition-all shadow-[0_4px_24px_rgba(215,25,32,0.35)] hover:shadow-[0_6px_30px_rgba(215,25,32,0.5)] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
@@ -1013,7 +1014,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4 }}
-            className="p-8 sm:p-12 rounded-2xl bg-[#141416] border border-[#2B2D31] text-center space-y-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)]"
+            className="p-5 sm:p-12 rounded-2xl bg-[#141416] border border-[#2B2D31] text-center space-y-6 shadow-[0_20px_60px_rgba(0,0,0,0.8)]"
           >
             {/* Animated Shield Crest */}
             <div className="w-16 h-16 mx-auto rounded-2xl bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center text-[#34D399]">
@@ -1025,7 +1026,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                 APPLICATION RECORDED
               </span>
 
-              <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
                 TRANSMISSION SUCCESSFUL
               </h2>
 
@@ -1035,16 +1036,16 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
             </div>
 
             {/* Application ID Box */}
-            <div className="p-4 rounded-xl bg-[#0B0B0C] border border-[#242428] max-w-md mx-auto flex items-center justify-between gap-3 text-xs font-mono">
-              <div className="text-left">
+            <div className="p-4 rounded-xl bg-[#0B0B0C] border border-[#242428] max-w-md mx-auto flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+              <div className="text-left min-w-0">
                 <span className="text-[#888885] text-[10px] block">APPLICATION REFERENCE</span>
-                <span className="text-white font-bold">{submittedAppId}</span>
+                <span className="text-white font-bold break-all">{submittedAppId}</span>
               </div>
 
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[44px] px-3.5 py-2 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 {hasCopiedId ? (
                   <>
@@ -1128,7 +1129,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
               <button
                 type="button"
                 onClick={onBack}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-[#EAEAEA] text-black font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-white hover:bg-[#EAEAEA] text-black font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
               >
                 RETURN TO HOMEPAGE
               </button>
@@ -1137,7 +1138,7 @@ export const JoinAlphaApplicationPage: React.FC<JoinAlphaApplicationPageProps> =
                 href="https://x.com/AlphaCollectiv3"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white font-sans font-medium text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+                className="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white font-sans font-medium text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
               >
                 <span>FOLLOW @ALPHACOLLECTIVE</span>
                 <ArrowUpRight className="w-3.5 h-3.5 text-[#A8A8A5]" />

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -562,18 +563,13 @@ async function startServer() {
   });
 
   // =========================================================================
-  // DISCORD AIRDROP CHANNEL INTEGRATION
+  // DISCORD APPLICATION CROSS-POST WEBHOOKS
   // =========================================================================
-  const DEFAULT_AIRDROP_CHANNEL_ID =
-    process.env.DISCORD_AIRDROP_CHANNEL_ID || '1557705831812964393';
   const DEFAULT_AIRDROP_WEBHOOK_URL =
     'https://discord.com/api/webhooks/1559546892252352592/kOJuuMgNYiEsMfnjFXvEt70NEb2rR2-CEp34hewUkdHrc74YH0NfXyn-BIn_AyUDSAYB';
   const DISCORD_AIRDROP_WEBHOOK_URL =
     process.env.DISCORD_AIRDROP_WEBHOOK_URL || DEFAULT_AIRDROP_WEBHOOK_URL;
 
-  // DISCORD TRENDS CHANNEL INTEGRATION
-  const DEFAULT_TRENDS_CHANNEL_ID =
-    process.env.DISCORD_TRENDS_CHANNEL_ID || '1555848318960013342';
   const DEFAULT_TRENDS_WEBHOOK_URL =
     'https://discord.com/api/webhooks/1559576791503343717/9GACy32EApMOlGboE0QKdXTJN-gqO0c3OHcPjBxTb2gHL0UEmV-wqB0PYPKDWKOqEXee';
   const DISCORD_TRENDS_WEBHOOK_URL =
@@ -581,416 +577,993 @@ async function startServer() {
 
   const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || '';
 
-  const CURATED_AIRDROPS = [
-    {
-      id: 'dc-airdrop-monad',
-      projectName: 'Monad Testnet Phase 2',
-      ticker: '$MON',
-      category: 'L1',
-      chain: 'Monad EVM',
-      cost: 'FREE / TESTNET',
-      stage: 'Devnet / Public Testnet',
-      estimatedPotential: '$3,000 – $12,000+',
-      status: 'HOT',
-      postedAt: '2026-10-10T14:30:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        '10,000 TPS parallelized EVM Layer 1 with $225M in funding backed by Paradigm, Dragonfly, and Coinbase. Direct active participation across testnet contracts and ecosystem dApps is top priority.',
-      guideSteps: [
-        'Request daily testnet MON from the official Discord faucet or testnet portal.',
-        'Execute swaps on Ambient, Bebop, and Monadswap testnet contracts.',
-        'Deposit testnet liquidity pools on Curvance and earn simulated LP points.',
-        'Deploy a testnet ERC-20 contract using Remix or Thirdweb to boost on-chain footprint.',
-      ],
-      requirements: [
-        'Discord role in Alpha Collective (Boosters / Metal Core)',
-        'EVM Wallet (Rabby or MetaMask)',
-        'Daily / Weekly testnet interaction cadence',
-      ],
-      officialUrl: 'https://monad.xyz',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Q1 2027 Confirmed',
-      backerFunding: '$225M (Paradigm, Electric Capital)',
-    },
-    {
-      id: 'dc-airdrop-berachain',
-      projectName: 'Berachain bArtio & Boyco',
-      ticker: '$BERA / $BGT',
-      category: 'L1',
-      chain: 'Berachain (Polaris EVM)',
-      cost: 'FREE / TESTNET',
-      stage: 'Final bArtio V2 Stage',
-      estimatedPotential: '$2,500 – $8,500+',
-      status: 'CONFIRMED TGE',
-      postedAt: '2026-10-09T18:15:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        '$142M valuation Layer 1 powered by Proof of Liquidity. Boyco deposits are live and the final testnet phase rewards validators and liquidity providers ahead of mainnet genesis.',
-      guideSteps: [
-        'Claim testnet BERA every 8 hours on bArtio Faucet.',
-        'Mint HONEY stablecoins using testnet collateral on the native BEX exchange.',
-        'Supply liquidity to BERA/HONEY pools to earn Proof-of-Liquidity governance token BGT.',
-        'Delegate earned BGT to community validators in the governance station.',
-      ],
-      requirements: [
-        'EVM Wallet',
-        'Discord Account linked for faucet verification',
-        'Zero initial capital required',
-      ],
-      officialUrl: 'https://berachain.com',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Targeted Mainnet Soon',
-      backerFunding: '$142M (Polychain, Brevan Howard)',
-    },
-    {
-      id: 'dc-airdrop-story',
-      projectName: 'Story Protocol Odyssey',
-      ticker: '$IP',
-      category: 'Infrastructure',
-      chain: 'Story L1',
-      cost: 'FREE / TESTNET',
-      stage: 'Odyssey Testnet Phase',
-      estimatedPotential: '$2,000 – $6,500+',
-      status: 'ACTIVE',
-      postedAt: '2026-10-08T11:45:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        'Programmable Intellectual Property Layer 1 with $140M funding backed by a16z crypto. Built to tokenize and protect creative IP on-chain.',
-      guideSteps: [
-        'Connect wallet to the Story Protocol Odyssey portal and claim IP testnet gas.',
-        'Register a digital creative asset as an on-chain IP Asset (IPA).',
-        'Attach a programmable license and execute a derivative mint.',
-        'Mint Odyssey commemorative NFT pass and complete Discord role verification.',
-      ],
-      requirements: ['EVM Wallet', 'Alpha Collective Discord Membership', 'X/Twitter link'],
-      officialUrl: 'https://story.foundation',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Early 2027',
-      backerFunding: '$140M (a16z crypto, Endeavor)',
-    },
-    {
-      id: 'dc-airdrop-hyperliquid',
-      projectName: 'Hyperliquid EVM & Ecosystem',
-      ticker: '$HYPE / $PURR',
-      category: 'DeFi',
-      chain: 'Hyperliquid L1',
-      cost: 'LOW GAS',
-      stage: 'HyperEVM Pre-Launch',
-      estimatedPotential: '$4,000 – $15,000+',
-      status: 'CONFIRMED TGE',
-      postedAt: '2026-10-07T20:00:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        'Custom high-performance Layer 1 for decentralized orderbook perps and native spot assets. The native HyperEVM launch introduces native token distribution.',
-      guideSteps: [
-        'Bridge USDC from Arbitrum One to Hyperliquid L1.',
-        'Conduct active volume trading across high-liquidity perp pairs (BTC, ETH, SOL).',
-        'Deposit liquidity into the community HLP vault.',
-        'Participate in native spot token pairs on HyperEVM testnet.',
-      ],
-      requirements: ['Arbitrum Web3 Wallet', 'USDC deposit capital', 'Consistent monthly volume'],
-      officialUrl: 'https://hyperliquid.xyz',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Q4 2026 / Q1 2027',
-      backerFunding: 'Self-funded & Community-owned',
-    },
-    {
-      id: 'dc-airdrop-grass',
-      projectName: 'Grass Network DePIN Season 2',
-      ticker: '$GRASS',
-      category: 'DePIN',
-      chain: 'Solana',
-      cost: 'FREE / TESTNET',
-      stage: 'Epoch 2 Active',
-      estimatedPotential: '$1,200 – $4,000+',
-      status: 'ACTIVE',
-      postedAt: '2026-10-06T09:10:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        'AI Web data gathering protocol allowing verified users to earn points by sharing idle residential bandwidth. Over 2.5M users active globally.',
-      guideSteps: [
-        'Install official Grass desktop node or Chrome extension.',
-        'Link Solana wallet on the Grass web console.',
-        'Keep node connected with 90%+ network score for 2x Epoch 2 points multiplier.',
-        'Verify residential IP address tier to maximize rewards.',
-      ],
-      requirements: ['Residential Internet', 'Solana Wallet (Phantom/Backpack)', 'Browser extension'],
-      officialUrl: 'https://getgrass.io',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Ongoing Epochs',
-      backerFunding: 'Polychain Capital, Tribe Capital',
-    },
-    {
-      id: 'dc-airdrop-eclipse',
-      projectName: 'Eclipse SVM Mainnet',
-      ticker: '$ECLIPSE',
-      category: 'L1',
-      chain: 'Eclipse (SVM on ETH)',
-      cost: 'LOW GAS',
-      stage: 'Early Mainnet Phase',
-      estimatedPotential: '$2,500 – $7,000+',
-      status: 'HOT',
-      postedAt: '2026-10-05T16:20:00Z',
-      author: {
-        name: 'Finisher',
-        handle: 'finisher',
-        role: 'Airdrop Hunter & Dev',
-        avatar: '/assets/team/Finisher.jpeg',
-      },
-      overview:
-        'Ethereum’s fastest L2 powered by the Solana Virtual Machine (SVM), Celestia DA, and RISC Zero zero-knowledge proofs with over $65M in total funding.',
-      guideSteps: [
-        'Bridge ETH from Ethereum Mainnet via the official canonical bridge to Eclipse.',
-        'Execute token swaps on Orca Eclipse.',
-        'Deposit liquidity into Kamino Eclipse liquidity pools.',
-        'Mint early adopter on-chain commemorative NFTs.',
-      ],
-      requirements: ['Ethereum Wallet + Solana Wallet compatible with SVM', '0.015 ETH for gas & bridge'],
-      officialUrl: 'https://eclipse.xyz',
-      discordThreadUrl: 'https://discord.com/channels/1505079950317715589/1557705831812964393',
-      tgeTiming: 'Q1 2027',
-      backerFunding: '$65M (Placeholder, Polychain, Hack VC)',
-    },
-  ];
+  // DISCORD DAILY MINTS CHANNEL INTEGRATION
+  const DEFAULT_DAILY_MINTS_CHANNEL_ID =
+    process.env.DISCORD_DAILY_MINTS_CHANNEL_ID || '1510205687886647317';
+  const DISCORD_DAILY_MINTS_WEBHOOK_URL = (
+    process.env.DISCORD_DAILY_MINTS_WEBHOOK_URL || ''
+  ).trim();
 
-  // GET /api/discord/airdrops
-  app.get('/api/discord/airdrops', async (req: Request, res: Response) => {
-    const channelId = String(
-      req.query.channelId || DEFAULT_AIRDROP_CHANNEL_ID
-    ).trim();
 
-    let liveItems: any[] = [];
-    let liveConnected = false;
-    let channelMetadata = {
-      channelId,
-      channelName: '#airdrop-alpha',
-      guildId: ALPHA_GUILD_ID,
-      guildName: 'AlphaCollective',
-      topic: 'Verified Web3 Airdrop intel, testnet farming guides, and node operations led by @Finisher',
-      hunter: 'Finisher',
+  // =========================================================================
+  // DAILY MINTS FEED (#daily-mints sequential daily fetch)
+  // =========================================================================
+  interface ServerDailyMintItem {
+    id: string;
+    sequence: number;
+    title: string;
+    chain: string;
+    mintPrice: string;
+    supply: string;
+    mintTime: string;
+    status: string;
+    postedAt: string;
+    notes: string;
+    officialUrl?: string;
+    discordMessageUrl: string;
+    author: {
+      name: string;
+      handle: string;
+      avatar: string;
     };
+  }
 
-    // Attempt Discord API fetch if Bot Token is configured
+  const sanitizeDailyMintUrl = (rawUrl: unknown): string | undefined => {
+    if (typeof rawUrl !== 'string') return undefined;
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  };
+
+  const isAllowedDiscordWebhookUrl = (rawUrl: string): boolean => {
+    try {
+      const parsed = new URL(rawUrl);
+      return (
+        parsed.protocol === 'https:' &&
+        (parsed.hostname === 'discord.com' || parsed.hostname === 'discordapp.com') &&
+        parsed.pathname.startsWith('/api/webhooks/')
+      );
+    } catch {
+      return false;
+    }
+  };
+
+  const extractEmbedField = (fields: any[], keywords: string[]): string | undefined => {
+    if (!Array.isArray(fields)) return undefined;
+    const match = fields.find((f) => {
+      const name = String(f?.name || '').toLowerCase();
+      return keywords.some((kw) => name.includes(kw));
+    });
+    return match?.value ? String(match.value).trim() : undefined;
+  };
+
+  const extractMintLineValue = (text: string, patterns: RegExp[]): string | undefined => {
+    for (const re of patterns) {
+      const match = text.match(re);
+      if (match?.[1]) {
+        return match[1].trim();
+      }
+    }
+    return undefined;
+  };
+
+  const extractFirstMintUrl = (text: string): string | undefined => {
+    const urlMatch = text.match(/https?:\/\/[^\s)>]+/i);
+    return urlMatch ? sanitizeDailyMintUrl(urlMatch[0]) : undefined;
+  };
+
+  const parseDailyMintsFromMessages = (
+    messages: any[],
+    guildId: string,
+    channelId: string
+  ): { mints: ServerDailyMintItem[]; batchDate: string } => {
+    const validMessages = (Array.isArray(messages) ? messages : [])
+      .filter(
+        (m) =>
+          m &&
+          (String(m.content || '').trim() || (Array.isArray(m.embeds) && m.embeds.length > 0))
+      )
+      .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+    if (validMessages.length === 0) {
+      return {
+        mints: [],
+        batchDate: new Date().toISOString().slice(0, 10),
+      };
+    }
+
+    const nowMs = Date.now();
+    const last24h = validMessages.filter((m) => {
+      const ts = new Date(m.timestamp).getTime();
+      return !Number.isNaN(ts) && nowMs - ts <= 24 * 60 * 60 * 1000;
+    });
+
+    const latestMessageDate = new Date(
+      validMessages[validMessages.length - 1].timestamp
+    )
+      .toISOString()
+      .slice(0, 10);
+
+    const selectedMessages =
+      last24h.length > 0
+        ? last24h
+        : validMessages.filter(
+            (m) => new Date(m.timestamp).toISOString().slice(0, 10) === latestMessageDate
+          );
+
+    const mints: ServerDailyMintItem[] = [];
+    let seq = 1;
+
+    for (const msg of selectedMessages) {
+      const rawContent = String(msg.content || '').trim();
+      const embeds = Array.isArray(msg.embeds) ? msg.embeds : [];
+      const authorName = msg.author?.global_name || msg.author?.username || 'Alpha Team';
+      const authorHandle = msg.author?.username || 'alphacollective';
+      const authorAvatar = msg.author?.avatar
+        ? `https://cdn.discordapp.com/avatars/${msg.author.id}/${msg.author.avatar}.png`
+        : '/assets/team/NFTGuroETH.jpg';
+      const discordMessageUrl = `https://discord.com/channels/${guildId}/${channelId}/${msg.id}`;
+
+      const numberedItems = rawContent
+        .split(/\n(?=\s*(?:\d{1,2}[.)]\s+|•\s+|\-\s+\*\*))/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (embeds.length === 0 && numberedItems.length > 1) {
+        for (let i = 0; i < numberedItems.length; i++) {
+          const block = numberedItems[i];
+          const lines = block
+            .split('\n')
+            .map((l) => l.trim())
+            .filter(Boolean);
+          const firstLine = (lines[0] || '')
+            .replace(/^\s*(?:\d{1,2}[.)]|•|-)\s*/, '')
+            .replace(/\*\*/g, '')
+            .trim();
+          const title = firstLine.split(/[|—–-]\s+/)[0]?.trim().slice(0, 80) || `Daily Mint #${seq}`;
+
+          mints.push({
+            id: `${msg.id}-${i + 1}`,
+            sequence: seq++,
+            title,
+            chain:
+              extractMintLineValue(block, [/chain[:\s-]+([^\n|•]+)/i, /network[:\s-]+([^\n|•]+)/i]) ||
+              'EVM',
+            mintPrice:
+              extractMintLineValue(block, [/price[:\s-]+([^\n|•]+)/i, /mint[:\s-]+([^\n|•]+)/i]) ||
+              (block.toLowerCase().includes('free') ? 'FREE MINT' : 'TBA'),
+            supply: extractMintLineValue(block, [/supply[:\s-]+([^\n|•]+)/i]) || 'TBA',
+            mintTime:
+              extractMintLineValue(block, [/time[:\s-]+([^\n|•]+)/i, /utc[:\s-]+([^\n|•]+)/i]) ||
+              new Date(msg.timestamp).toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'UTC',
+              }) + ' UTC',
+            status: block.toLowerCase().includes('free')
+              ? 'FREE MINT'
+              : block.toLowerCase().includes('wl') || block.toLowerCase().includes('allowlist')
+              ? 'WL / AL'
+              : 'TODAY',
+            postedAt: msg.timestamp,
+            notes: block.replace(/\*\*/g, ''),
+            officialUrl: extractFirstMintUrl(block),
+            discordMessageUrl,
+            author: {
+              name: authorName,
+              handle: authorHandle,
+              avatar: authorAvatar,
+            },
+          });
+        }
+        continue;
+      }
+
+      const firstEmbed = embeds[0];
+      const embedFields = Array.isArray(firstEmbed?.fields) ? firstEmbed.fields : [];
+      const combinedText = [
+        rawContent,
+        firstEmbed?.title || '',
+        firstEmbed?.description || '',
+        ...embedFields.map((f: any) => `${f?.name || ''}: ${f?.value || ''}`),
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const rawTitle =
+        firstEmbed?.title ||
+        rawContent
+          .split('\n')[0]
+          ?.replace(/^#+\s*/, '')
+          .replace(/\*\*/g, '')
+          .replace(/^\d+[.)]\s*/, '') ||
+        `Daily Mint #${seq}`;
+
+      const mintPrice =
+        extractEmbedField(embedFields, ['price', 'cost', 'mint price']) ||
+        extractMintLineValue(combinedText, [/price[:\s-]+([^\n|]+)/i, /cost[:\s-]+([^\n|]+)/i]) ||
+        (combinedText.toLowerCase().includes('free') ? 'FREE MINT' : 'TBA');
+
+      const chain =
+        extractEmbedField(embedFields, ['chain', 'network']) ||
+        extractMintLineValue(combinedText, [/chain[:\s-]+([^\n|]+)/i, /network[:\s-]+([^\n|]+)/i]) ||
+        'Multi-Chain';
+
+      const supply =
+        extractEmbedField(embedFields, ['supply']) ||
+        extractMintLineValue(combinedText, [/supply[:\s-]+([^\n|]+)/i]) ||
+        'TBA';
+
+      const mintTime =
+        extractEmbedField(embedFields, ['time', 'date', 'when', 'utc']) ||
+        extractMintLineValue(combinedText, [/time[:\s-]+([^\n|]+)/i]) ||
+        new Date(msg.timestamp).toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          timeZone: 'UTC',
+        }) + ' UTC';
+
+      mints.push({
+        id: String(msg.id),
+        sequence: seq++,
+        title: String(rawTitle).slice(0, 90),
+        chain,
+        mintPrice,
+        supply,
+        mintTime,
+        status: mintPrice.toLowerCase().includes('free')
+          ? 'FREE MINT'
+          : combinedText.toLowerCase().includes('wl') || combinedText.toLowerCase().includes('allowlist')
+          ? 'WL / AL'
+          : 'TODAY',
+        postedAt: msg.timestamp,
+        notes: (firstEmbed?.description || rawContent || 'Posted in #daily-mints').replace(/\*\*/g, ''),
+        officialUrl: sanitizeDailyMintUrl(firstEmbed?.url) || extractFirstMintUrl(combinedText),
+        discordMessageUrl,
+        author: {
+          name: authorName,
+          handle: authorHandle,
+          avatar: authorAvatar,
+        },
+      });
+    }
+
+    return {
+      mints,
+      batchDate: last24h.length > 0 ? new Date().toISOString().slice(0, 10) : latestMessageDate,
+    };
+  };
+
+  interface DailyMintsCacheEntry {
+    channelId: string;
+    fetchedAtMs: number;
+    fetchedUtcDate: string;
+    payload: {
+      ok: boolean;
+      channel: {
+        channelId: string;
+        channelName: string;
+        guildId: string;
+        guildName: string;
+        topic: string;
+      };
+      liveConnected: boolean;
+      webhookConfigured: boolean;
+      webhookConnected: boolean;
+      botConfigured: boolean;
+      dailyBatchDate: string;
+      totalCount: number;
+      mints: ServerDailyMintItem[];
+      syncedAt: string;
+    };
+  }
+
+  let dailyMintsCache: DailyMintsCacheEntry | null = null;
+  const DAILY_MINTS_TTL_MS = 24 * 60 * 60 * 1000;
+
+  const fetchAndBuildDailyMints = async (
+    requestedChannelId: string,
+    hasQueryOverride: boolean
+  ) => {
+    let channelId = requestedChannelId;
+    let webhookConnected = false;
+    let guildId = ALPHA_GUILD_ID;
+
+    if (
+      DISCORD_DAILY_MINTS_WEBHOOK_URL &&
+      isAllowedDiscordWebhookUrl(DISCORD_DAILY_MINTS_WEBHOOK_URL)
+    ) {
+      try {
+        const hookRes = await fetch(DISCORD_DAILY_MINTS_WEBHOOK_URL, {
+          signal: AbortSignal.timeout(6000),
+        });
+        if (hookRes.ok) {
+          const hookMeta = await hookRes.json();
+          webhookConnected = true;
+          if (hookMeta?.channel_id && !hasQueryOverride) {
+            channelId = String(hookMeta.channel_id);
+          }
+          if (hookMeta?.guild_id) {
+            guildId = String(hookMeta.guild_id);
+          }
+        }
+      } catch (err) {
+        console.warn('Daily Mints webhook metadata check failed:', err);
+      }
+    }
+
+    let mints: ServerDailyMintItem[] = [];
+    let batchDate = new Date().toISOString().slice(0, 10);
+    let liveConnected = false;
+
     if (DISCORD_BOT_TOKEN) {
       try {
-        const discordRes = await fetch(
-          `https://discord.com/api/v10/channels/${channelId}/messages?limit=25`,
+        const msgRes = await fetch(
+          `https://discord.com/api/v10/channels/${channelId}/messages?limit=50`,
           {
             headers: {
               Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
               'User-Agent': 'AlphaCollectiveApp/1.0',
             },
+            signal: AbortSignal.timeout(8000),
           }
         );
 
-        if (discordRes.ok) {
-          const messages = await discordRes.json();
-          if (Array.isArray(messages) && messages.length > 0) {
-            liveConnected = true;
-            liveItems = messages
-              .filter((m: any) => m.content || m.embeds?.length > 0)
-              .map((m: any, idx: number) => {
-                const firstEmbed = m.embeds?.[0];
-                const title =
-                  firstEmbed?.title ||
-                  m.content.split('\n')[0].replace(/^#+\s*/, '').slice(0, 50) ||
-                  `Discord Airdrop Signal #${idx + 1}`;
+        if (msgRes.ok) {
+          const messages = await msgRes.json();
+          liveConnected = true;
+          const parsed = parseDailyMintsFromMessages(messages, guildId, channelId);
+          mints = parsed.mints;
+          batchDate = parsed.batchDate;
+        }
+      } catch (err) {
+        console.warn('Daily Mints Discord Bot fetch failed:', err);
+      }
+    }
+
+    const payload = {
+      ok: true,
+      channel: {
+        channelId,
+        channelName: '#daily-mints',
+        guildId,
+        guildName: 'AlphaCollective',
+        topic: 'Daily mint schedule & allowlist drops synced in sequence from #daily-mints',
+      },
+      liveConnected,
+      webhookConfigured: Boolean(DISCORD_DAILY_MINTS_WEBHOOK_URL),
+      webhookConnected,
+      botConfigured: Boolean(DISCORD_BOT_TOKEN),
+      dailyBatchDate: batchDate,
+      totalCount: mints.length,
+      mints,
+      syncedAt: new Date().toISOString(),
+    };
+
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    dailyMintsCache = {
+      channelId,
+      fetchedAtMs: Date.now(),
+      fetchedUtcDate: todayUtc,
+      payload,
+    };
+
+    return payload;
+  };
+
+  if (DISCORD_BOT_TOKEN) {
+    setInterval(() => {
+      fetchAndBuildDailyMints(DEFAULT_DAILY_MINTS_CHANNEL_ID, false).catch((err) =>
+        console.warn('Scheduled Daily Mints refresh failed:', err)
+      );
+    }, DAILY_MINTS_TTL_MS).unref();
+  }
+
+  app.get('/api/discord/daily-mints', async (req: Request, res: Response) => {
+    const rawChannelQuery = typeof req.query.channelId === 'string' ? req.query.channelId.trim() : '';
+    const hasQueryOverride = /^\d{15,22}$/.test(rawChannelQuery);
+    const channelId = hasQueryOverride ? rawChannelQuery : DEFAULT_DAILY_MINTS_CHANNEL_ID;
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+    const todayUtc = new Date().toISOString().slice(0, 10);
+
+    if (
+      !forceRefresh &&
+      dailyMintsCache &&
+      dailyMintsCache.channelId === channelId &&
+      dailyMintsCache.fetchedUtcDate === todayUtc &&
+      Date.now() - dailyMintsCache.fetchedAtMs < DAILY_MINTS_TTL_MS
+    ) {
+      res.json(dailyMintsCache.payload);
+      return;
+    }
+
+    const payload = await fetchAndBuildDailyMints(channelId, hasQueryOverride);
+    res.json(payload);
+  });
+
+  // =========================================================================
+  // LIVE CRYPTOCURRENCY MARKETS FEED (CoinGecko Proxy + 60s Cache)
+  // =========================================================================
+  interface CryptoMarketsCacheEntry {
+    limit: number;
+    fetchedAtMs: number;
+    payload: {
+      ok: boolean;
+      source: string;
+      coins: any[];
+      globalStats: {
+        totalMarketCapUsd: number;
+        totalVolume24hUsd: number;
+        btcDominance: number;
+        marketCapChange24hPct: number;
+      } | null;
+      syncedAt: string;
+    };
+  }
+
+  let cryptoMarketsCache: CryptoMarketsCacheEntry | null = null;
+  const CRYPTO_MARKETS_TTL_MS = 60 * 1000;
+
+  const sanitizeCryptoHttpsUrl = (rawUrl: unknown): string => {
+    if (typeof rawUrl !== 'string') return '';
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  };
+
+  const downsampleCryptoSparkline = (prices: unknown, targetPoints = 24): number[] => {
+    if (!Array.isArray(prices) || prices.length === 0) return [];
+    const nums = prices.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    if (nums.length <= targetPoints) return nums;
+    const step = (nums.length - 1) / (targetPoints - 1);
+    const out: number[] = [];
+    for (let i = 0; i < targetPoints; i++) {
+      out.push(nums[Math.round(i * step)]);
+    }
+    return out;
+  };
+
+  app.get('/api/crypto/markets', async (req: Request, res: Response) => {
+    const rawLimit = Number(req.query?.limit || 12);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.round(rawLimit), 1), 20)
+      : 12;
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+
+    if (
+      !forceRefresh &&
+      cryptoMarketsCache &&
+      cryptoMarketsCache.limit === limit &&
+      Date.now() - cryptoMarketsCache.fetchedAtMs < CRYPTO_MARKETS_TTL_MS
+    ) {
+      res.json(cryptoMarketsCache.payload);
+      return;
+    }
+
+    try {
+      const [marketsRes, globalRes] = await Promise.all([
+        fetch(
+          `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${limit}&page=1&sparkline=true&price_change_percentage=24h`,
+          {
+            headers: {
+              Accept: 'application/json',
+              'User-Agent': 'AlphaCollectiveApp/1.0',
+            },
+            signal: AbortSignal.timeout(8000),
+          }
+        ),
+        fetch('https://api.coingecko.com/api/v3/global', {
+          headers: {
+            Accept: 'application/json',
+            'User-Agent': 'AlphaCollectiveApp/1.0',
+          },
+          signal: AbortSignal.timeout(8000),
+        }).catch(() => null),
+      ]);
+
+      if (!marketsRes.ok) {
+        throw new Error(`CoinGecko markets returned HTTP ${marketsRes.status}`);
+      }
+
+      const rawCoins = await marketsRes.json();
+      const coins = (Array.isArray(rawCoins) ? rawCoins : []).map((c: any) => ({
+        id: String(c.id || ''),
+        rank: Number(c.market_cap_rank || 0),
+        symbol: String(c.symbol || '').toUpperCase(),
+        name: String(c.name || ''),
+        image: sanitizeCryptoHttpsUrl(c.image),
+        currentPrice: Number(c.current_price || 0),
+        high24h: Number(c.high_24h ?? c.current_price ?? 0),
+        low24h: Number(c.low_24h ?? c.current_price ?? 0),
+        priceChange24h: Number(c.price_change_24h || 0),
+        priceChangePercentage24h: Number(c.price_change_percentage_24h || 0),
+        marketCap: Number(c.market_cap || 0),
+        volume24h: Number(c.total_volume || 0),
+        circulatingSupply: Number(c.circulating_supply || 0),
+        ath: Number(c.ath || 0),
+        athChangePercentage: Number(c.ath_change_percentage || 0),
+        sparkline7d: downsampleCryptoSparkline(c.sparkline_in_7d?.price, 24),
+        lastUpdated: String(c.last_updated || new Date().toISOString()),
+      }));
+
+      let globalStats = cryptoMarketsCache?.payload.globalStats || null;
+      if (globalRes && globalRes.ok) {
+        const globalJson = await globalRes.json();
+        const d = globalJson?.data;
+        if (d) {
+          globalStats = {
+            totalMarketCapUsd: Number(d.total_market_cap?.usd || 0),
+            totalVolume24hUsd: Number(d.total_volume?.usd || 0),
+            btcDominance: Number(d.market_cap_percentage?.btc || 0),
+            marketCapChange24hPct: Number(d.market_cap_change_percentage_24h_usd || 0),
+          };
+        }
+      }
+
+      const payload = {
+        ok: true,
+        source: 'coingecko',
+        coins,
+        globalStats,
+        syncedAt: new Date().toISOString(),
+      };
+
+      cryptoMarketsCache = {
+        limit,
+        fetchedAtMs: Date.now(),
+        payload,
+      };
+
+      res.json(payload);
+    } catch (err: any) {
+      if (cryptoMarketsCache && cryptoMarketsCache.payload.coins.length > 0) {
+        res.json(cryptoMarketsCache.payload);
+        return;
+      }
+      res.status(502).json({
+        ok: false,
+        error: err?.message || 'Unable to fetch live cryptocurrency market data',
+        coins: [],
+        globalStats: null,
+        syncedAt: new Date().toISOString(),
+      });
+    }
+  });
+
+  // =========================================================================
+  // SOCIAL WALL FEED (X Posts + Discord Announcements + Live Partner Drops)
+  // =========================================================================
+  interface ServerSocialWallPost {
+    id: string;
+    source: 'x' | 'discord' | 'announcement';
+    category: string;
+    authorName: string;
+    authorHandle: string;
+    authorAvatar: string;
+    content: string;
+    title?: string;
+    mediaUrl?: string;
+    externalUrl: string;
+    linkLabel: string;
+    publishedAt: string;
+    metrics?: {
+      likes?: number;
+      reposts?: number;
+      replies?: number;
+      slots?: number;
+      entries?: number;
+    };
+  }
+
+  let socialWallCache: {
+    fetchedAtMs: number;
+    payload: {
+      ok: boolean;
+      sources: {
+        xConnected: boolean;
+        xUsername: string;
+        discordConnected: boolean;
+        announcementsConnected: boolean;
+      };
+      totalCount: number;
+      items: ServerSocialWallPost[];
+      syncedAt: string;
+    };
+  } | null = null;
+  const SOCIAL_WALL_TTL_MS = 5 * 60 * 1000;
+
+  const sanitizeSocialHttpUrl = (rawUrl: unknown): string | undefined => {
+    if (typeof rawUrl !== 'string') return undefined;
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return undefined;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.toString();
+      }
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  };
+
+  const fetchSocialWallXPosts = async (
+    username: string,
+    bearerToken: string
+  ): Promise<{ connected: boolean; posts: ServerSocialWallPost[] }> => {
+    if (bearerToken) {
+      try {
+        const userRes = await fetch(
+          `https://api.twitter.com/2/users/by/username/${encodeURIComponent(username)}?user.fields=profile_image_url,name,username`,
+          {
+            headers: {
+              Authorization: `Bearer ${bearerToken}`,
+              'User-Agent': 'AlphaCollectiveApp/1.0',
+            },
+            signal: AbortSignal.timeout(6000),
+          }
+        );
+
+        if (userRes.ok) {
+          const userJson: any = await userRes.json();
+          const user = userJson?.data;
+          if (user?.id) {
+            const tweetsRes = await fetch(
+              `https://api.twitter.com/2/users/${user.id}/tweets?max_results=8&exclude=retweets,replies&tweet.fields=created_at,public_metrics&expansions=attachments.media_keys&media.fields=url,preview_image_url`,
+              {
+                headers: {
+                  Authorization: `Bearer ${bearerToken}`,
+                  'User-Agent': 'AlphaCollectiveApp/1.0',
+                },
+                signal: AbortSignal.timeout(6000),
+              }
+            );
+
+            if (tweetsRes.ok) {
+              const tweetsJson: any = await tweetsRes.json();
+              const mediaList: any[] = Array.isArray(tweetsJson?.includes?.media)
+                ? tweetsJson.includes.media
+                : [];
+              const mediaByKey = new Map<string, string>();
+              for (const m of mediaList) {
+                const url = sanitizeSocialHttpUrl(m?.url || m?.preview_image_url);
+                if (m?.media_key && url) mediaByKey.set(String(m.media_key), url);
+              }
+
+              const tweets: any[] = Array.isArray(tweetsJson?.data) ? tweetsJson.data : [];
+              const avatar =
+                sanitizeSocialHttpUrl(
+                  String(user.profile_image_url || '').replace('_normal', '_400x400')
+                ) || `https://unavatar.io/x/${encodeURIComponent(username)}`;
+
+              const posts: ServerSocialWallPost[] = tweets.map((t) => {
+                const firstKey = t?.attachments?.media_keys?.[0];
+                const mediaUrl = firstKey ? mediaByKey.get(String(firstKey)) : undefined;
                 return {
-                  id: m.id,
-                  projectName: title,
-                  ticker: firstEmbed?.fields?.find((f: any) =>
-                    f.name.toLowerCase().includes('ticker')
-                  )?.value || '$ALPHA',
-                  category: 'L1',
-                  chain: 'Multi-Chain',
-                  cost: 'FREE / TESTNET',
-                  stage: 'Active Community Feed',
-                  estimatedPotential: 'High Potential',
-                  status: 'ACTIVE',
-                  postedAt: m.timestamp,
-                  author: {
-                    name: m.author?.global_name || m.author?.username || 'Finisher',
-                    handle: m.author?.username || 'finisher',
-                    role: 'Airdrop Hunter',
-                    avatar: m.author?.avatar
-                      ? `https://cdn.discordapp.com/avatars/${m.author.id}/${m.author.avatar}.png`
-                      : '/assets/team/Finisher.jpeg',
+                  id: `x-${t.id}`,
+                  source: 'x',
+                  category: 'X Post',
+                  authorName: user.name || 'Alpha Collective',
+                  authorHandle: `@${user.username || username}`,
+                  authorAvatar: avatar,
+                  content: String(t.text || '').trim(),
+                  mediaUrl,
+                  externalUrl: `https://x.com/${user.username || username}/status/${t.id}`,
+                  linkLabel: 'View on X',
+                  publishedAt: t.created_at || new Date().toISOString(),
+                  metrics: {
+                    likes: Number(t.public_metrics?.like_count || 0),
+                    reposts: Number(t.public_metrics?.retweet_count || 0),
+                    replies: Number(t.public_metrics?.reply_count || 0),
                   },
-                  overview: m.content || firstEmbed?.description || '',
-                  guideSteps: [
-                    'Follow steps posted in the Alpha Collective Discord channel.',
-                    'Check pinned message attachments and requirements.',
-                  ],
-                  requirements: ['Discord Member', 'Web3 Wallet'],
-                  officialUrl: firstEmbed?.url || 'https://discord.gg/awSJ7sRYMu',
-                  discordThreadUrl: `https://discord.com/channels/${ALPHA_GUILD_ID}/${channelId}/${m.id}`,
-                  tgeTiming: 'Live Alpha',
-                  backerFunding: 'Community Verified',
                 };
               });
+
+              return { connected: true, posts };
+            }
           }
         }
       } catch (err) {
-        console.warn('Discord Bot API call failed, falling back to curated feed:', err);
+        console.warn('Social Wall X API v2 fetch failed:', err);
       }
     }
 
-    // Merge live messages with curated alpha feed
-    const combinedAirdrops = liveItems.length > 0 ? [...liveItems, ...CURATED_AIRDROPS] : CURATED_AIRDROPS;
-
-    res.json({
-      ok: true,
-      channel: channelMetadata,
-      liveConnected,
-      totalCount: combinedAirdrops.length,
-      airdrops: combinedAirdrops,
-      syncedAt: new Date().toISOString(),
-    });
-  });
-
-  // GET /api/discord/channel-info
-  app.get('/api/discord/channel-info', async (req: Request, res: Response) => {
-    const channelId = String(
-      req.query.channelId || DEFAULT_AIRDROP_CHANNEL_ID
-    ).trim();
-
-    res.json({
-      channelId,
-      channelName: '#airdrop-alpha',
-      guildName: 'AlphaCollective',
-      guildId: ALPHA_GUILD_ID,
-      hunter: 'Finisher',
-      inviteUrl: 'https://discord.gg/awSJ7sRYMu',
-      botConfigured: Boolean(DISCORD_BOT_TOKEN),
-    });
-  });
-
-  // POST /api/discord/airdrops/broadcast
-  // Broadcasts verified airdrop radar signals to the Airdrop Discord channel
-  app.post('/api/discord/airdrops/broadcast', async (req: Request, res: Response) => {
     try {
-      const {
-        projectName,
-        ticker,
-        chain,
-        cost,
-        stage,
-        estimatedPotential,
-        overview,
-        guideSteps,
-        requirements,
-        officialUrl,
-        author,
-      } = req.body || {};
+      const synRes = await fetch(
+        `https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(username)}`,
+        {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(4500),
+        }
+      );
+      if (synRes.ok) {
+        const html = await synRes.text();
+        const match = html.match(
+          /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/
+        );
+        if (match?.[1]) {
+          const nextData = JSON.parse(match[1]);
+          const entries: any[] = nextData?.props?.pageProps?.timeline?.entries || [];
+          const posts: ServerSocialWallPost[] = entries
+            .filter((e) => e?.type === 'tweet' && e?.content?.tweet)
+            .slice(0, 6)
+            .map((e) => {
+              const tw = e.content.tweet;
+              const u = tw.user || {};
+              const mediaUrl = sanitizeSocialHttpUrl(
+                tw.entities?.media?.[0]?.media_url_https || tw.photos?.[0]?.url
+              );
+              return {
+                id: `x-${tw.id_str}`,
+                source: 'x' as const,
+                category: 'X Post',
+                authorName: u.name || 'Alpha Collective',
+                authorHandle: `@${u.screen_name || username}`,
+                authorAvatar:
+                  sanitizeSocialHttpUrl(
+                    String(u.profile_image_url_https || '').replace('_normal', '_400x400')
+                  ) || `https://unavatar.io/x/${encodeURIComponent(username)}`,
+                content: String(tw.full_text || tw.text || '').trim(),
+                mediaUrl,
+                externalUrl: `https://x.com/${u.screen_name || username}/status/${tw.id_str}`,
+                linkLabel: 'View on X',
+                publishedAt: tw.created_at
+                  ? new Date(tw.created_at).toISOString()
+                  : new Date().toISOString(),
+                metrics: {
+                  likes: Number(tw.favorite_count || 0),
+                  reposts: Number(tw.retweet_count || 0),
+                },
+              };
+            });
+          if (posts.length > 0) {
+            return { connected: true, posts };
+          }
+        }
+      }
+    } catch {
+      // Rate-limited or unreachable without bearer token
+    }
 
-      if (!projectName) {
-        res.status(400).json({ error: 'Project name is required' });
-        return;
+    return { connected: false, posts: [] };
+  };
+
+  const fetchSocialWallDiscordAnnouncements = async (
+    channelId: string
+  ): Promise<{ connected: boolean; posts: ServerSocialWallPost[] }> => {
+    if (!DISCORD_BOT_TOKEN) return { connected: false, posts: [] };
+    try {
+      const msgRes = await fetch(
+        `https://discord.com/api/v10/channels/${channelId}/messages?limit=12`,
+        {
+          headers: {
+            Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
+            'User-Agent': 'AlphaCollectiveApp/1.0',
+          },
+          signal: AbortSignal.timeout(6000),
+        }
+      );
+
+      if (!msgRes.ok) return { connected: false, posts: [] };
+      const messages = await msgRes.json();
+      if (!Array.isArray(messages)) return { connected: false, posts: [] };
+
+      const posts: ServerSocialWallPost[] = messages
+        .filter(
+          (m) =>
+            m &&
+            (String(m.content || '').trim() || (Array.isArray(m.embeds) && m.embeds.length > 0))
+        )
+        .slice(0, 8)
+        .map((m) => {
+          const firstEmbed = m.embeds?.[0];
+          const cleanText = String(m.content || firstEmbed?.description || '')
+            .replace(/<@!?\d+>/g, '@member')
+            .replace(/<#\d+>/g, '#channel')
+            .replace(/\*\*/g, '')
+            .trim();
+          const mediaUrl = sanitizeSocialHttpUrl(
+            m.attachments?.[0]?.url || firstEmbed?.image?.url || firstEmbed?.thumbnail?.url
+          );
+
+          return {
+            id: `dc-${m.id}`,
+            source: 'discord',
+            category: 'Discord Announcement',
+            authorName: m.author?.global_name || m.author?.username || 'Alpha Collective',
+            authorHandle: `@${m.author?.username || 'alphacollective'}`,
+            authorAvatar: m.author?.avatar
+              ? `https://cdn.discordapp.com/avatars/${m.author.id}/${m.author.avatar}.png`
+              : '/assets/team/NFTGuroETH.jpg',
+            title: firstEmbed?.title ? String(firstEmbed.title).slice(0, 90) : undefined,
+            content: cleanText.slice(0, 320),
+            mediaUrl,
+            externalUrl: `https://discord.com/channels/${ALPHA_GUILD_ID}/${channelId}/${m.id}`,
+            linkLabel: 'Open in Discord',
+            publishedAt: m.timestamp || new Date().toISOString(),
+          };
+        });
+
+      return { connected: true, posts };
+    } catch (err) {
+      console.warn('Social Wall Discord announcements fetch failed:', err);
+      return { connected: false, posts: [] };
+    }
+  };
+
+  const fetchSocialWallPartnerAnnouncements = async (): Promise<{
+    connected: boolean;
+    posts: ServerSocialWallPost[];
+  }> => {
+    try {
+      const [activeRes, endedRes] = await Promise.all([
+        fetchTesseraJson('/partner/v1/raffles?status=active&limit=10', 5500),
+        fetchTesseraJson('/partner/v1/raffles?status=ended&limit=10', 5500),
+      ]);
+
+      const activeList = Array.isArray(activeRes.data?.raffles)
+        ? activeRes.data.raffles
+        : Array.isArray(activeRes.data)
+        ? activeRes.data
+        : [];
+      const endedList = Array.isArray(endedRes.data?.raffles)
+        ? endedRes.data.raffles
+        : Array.isArray(endedRes.data)
+        ? endedRes.data
+        : [];
+
+      const merged = [...activeList, ...endedList].filter(isAlphaCollectiveRaffle);
+      const seen = new Set<string>();
+      const unique: any[] = [];
+      for (const r of merged) {
+        const key = String(r.raffleId || r.slug || r.title);
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(r);
+        }
       }
 
-      const embed = {
-        title: `🪂 AIRDROP SIGNAL: ${projectName}${ticker ? ` (${ticker})` : ''}`,
-        description: overview || 'Verified on-chain airdrop intelligence tracked by Alpha Collective.',
-        color: 0x38BDF8, // Light Blue
-        fields: [
-          { name: '⛓️ Chain / Network', value: chain || 'Multi-Chain', inline: true },
-          { name: '💰 Cost / Capital', value: cost || 'FREE / TESTNET', inline: true },
-          { name: '📈 Stage', value: stage || 'Active Phase', inline: true },
-          { name: '🎯 Est. Potential', value: estimatedPotential || 'High Potential', inline: true },
-          ...(Array.isArray(guideSteps) && guideSteps.length > 0
-            ? [
-                {
-                  name: '📋 Farming Checklist',
-                  value: guideSteps
-                    .map((step: string, i: number) => `**${i + 1}.** ${step}`)
-                    .slice(0, 5)
-                    .join('\n'),
-                  inline: false,
-                },
-              ]
-            : []),
-          ...(Array.isArray(requirements) && requirements.length > 0
-            ? [
-                {
-                  name: '⚡ Requirements',
-                  value: requirements.map((r: string) => `• ${r}`).join('\n'),
-                  inline: false,
-                },
-              ]
-            : []),
-          ...(officialUrl
-            ? [
-                {
-                  name: '🔗 Official Link',
-                  value: `[Access Portal](${officialUrl})`,
-                  inline: true,
-                },
-              ]
-            : []),
-        ],
-        author: {
-          name: author?.name ? `${author.name} (Alpha Collective)` : 'Alpha Collective Airdrop Radar',
-          icon_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-        },
-        footer: {
-          text: 'Alpha Collective • On-Chain Airdrop Radar',
-          icon_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-        },
-        timestamp: new Date().toISOString(),
-      };
+      const enriched = await Promise.all(unique.slice(0, 6).map((r) => enrichSingleRaffle(r)));
 
-      const hookRes = await fetch(DISCORD_AIRDROP_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: 'Alpha Airdrop Radar',
-          avatar_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-          embeds: [embed],
-        }),
+      const posts: ServerSocialWallPost[] = enriched.map((r) => {
+        const partnerX = r.partnerXHandle ? String(r.partnerXHandle).replace(/^@/, '').trim() : '';
+        const slots = Number(r.winnerCount || 1);
+        const entries = Number(r.entryCount || 0);
+        const wallet = String(r.requiredWalletType || 'EVM').toUpperCase();
+        const isLive = String(r.status || '').toLowerCase() === 'active';
+        const rawTs = r.createdAt || r.startAt || r.endAt;
+        const normalizedTs =
+          rawTs && typeof rawTs === 'string' && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawTs.trim())
+            ? `${rawTs.trim()}Z`
+            : rawTs || new Date().toISOString();
+
+        return {
+          id: `ann-${r.raffleId || r.slug}`,
+          source: 'announcement',
+          category: isLive ? 'Live Partner Drop' : 'Partner Recap',
+          authorName: r.title || 'Alpha Collective Partner Drop',
+          authorHandle: partnerX ? `@${partnerX}` : '@AlphaCollectiv3',
+          authorAvatar:
+            sanitizeSocialHttpUrl(r.image) ||
+            (partnerX
+              ? `https://unavatar.io/x/${encodeURIComponent(partnerX)}`
+              : 'https://unavatar.io/x/AlphaCollectiv3'),
+          title: r.title || 'Community Allocation Live',
+          content:
+            String(r.description || '').trim() ||
+            `${
+              isLive ? 'Community allowlist allocation open' : 'Partner raffle completed'
+            } for ${slots} ${slots === 1 ? 'winner' : 'winners'} (${wallet} wallet)${
+              partnerX ? ` with @${partnerX}` : ''
+            }.`,
+          externalUrl: sanitizeSocialHttpUrl(r.raffleUrl) || 'https://discord.gg/awSJ7sRYMu',
+          linkLabel: isLive ? 'View Drop' : 'View Recap',
+          publishedAt: normalizedTs,
+          metrics: {
+            slots,
+            entries,
+          },
+        };
       });
 
-      if (hookRes.ok) {
-        res.json({ ok: true, message: 'Airdrop signal broadcasted to Discord Airdrop channel successfully' });
-      } else {
-        const errorText = await hookRes.text();
-        res.status(502).json({ error: `Discord webhook rejected: ${errorText}` });
-      }
-    } catch (err: any) {
-      console.error('Failed to broadcast airdrop signal:', err);
-      res.status(500).json({ error: err.message || 'Internal error' });
+      return { connected: posts.length > 0, posts };
+    } catch (err) {
+      console.warn('Social Wall partner announcements fetch failed:', err);
+      return { connected: false, posts: [] };
     }
+  };
+
+  app.get('/api/social-wall', async (req: Request, res: Response) => {
+    const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+
+    if (
+      !forceRefresh &&
+      socialWallCache &&
+      Date.now() - socialWallCache.fetchedAtMs < SOCIAL_WALL_TTL_MS
+    ) {
+      res.json(socialWallCache.payload);
+      return;
+    }
+
+    const xUsername = String(process.env.X_USERNAME || 'AlphaCollectiv3').replace(/^@/, '');
+    const xBearerToken = (process.env.X_BEARER_TOKEN || '').trim();
+    const announcementsChannelId = String(
+      process.env.DISCORD_ANNOUNCEMENTS_CHANNEL_ID ||
+        process.env.DISCORD_TRENDS_CHANNEL_ID ||
+        '1555848318960013342'
+    ).trim();
+
+    // Also reuse the existing Discord Trends webhook channel lookup if configured
+    let resolvedChannelId = announcementsChannelId;
+    if (
+      !process.env.DISCORD_ANNOUNCEMENTS_CHANNEL_ID &&
+      DISCORD_TRENDS_WEBHOOK_URL &&
+      isAllowedDiscordWebhookUrl(DISCORD_TRENDS_WEBHOOK_URL)
+    ) {
+      try {
+        const hookRes = await fetch(DISCORD_TRENDS_WEBHOOK_URL, {
+          signal: AbortSignal.timeout(4000),
+        });
+        if (hookRes.ok) {
+          const info: any = await hookRes.json();
+          if (info?.channel_id) {
+            resolvedChannelId = String(info.channel_id);
+          }
+        }
+      } catch {
+        // Keep configured channel ID
+      }
+    }
+
+    const [xResult, discordResult, announcementResult] = await Promise.all([
+      fetchSocialWallXPosts(xUsername, xBearerToken),
+      fetchSocialWallDiscordAnnouncements(resolvedChannelId),
+      fetchSocialWallPartnerAnnouncements(),
+    ]);
+
+    const items = [...xResult.posts, ...discordResult.posts, ...announcementResult.posts].sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
+
+    const payload = {
+      ok: true,
+      sources: {
+        xConnected: xResult.connected,
+        xUsername,
+        discordConnected: discordResult.connected,
+        announcementsConnected: announcementResult.connected,
+      },
+      totalCount: items.length,
+      items,
+      syncedAt: new Date().toISOString(),
+    };
+
+    socialWallCache = {
+      fetchedAtMs: Date.now(),
+      payload,
+    };
+
+    res.json(payload);
   });
 
   // =========================================================================
   // PERSISTENT DATA DIRECTORY SETUP
   // =========================================================================
   const DATA_DIR = path.join(__dirname, 'data');
-  const TRENDS_FILE = path.join(DATA_DIR, 'trends.json');
   const APPS_FILE = path.join(DATA_DIR, 'applications.json');
 
   try {
@@ -1000,205 +1573,6 @@ async function startServer() {
   } catch (err) {
     console.error('Error creating data directory:', err);
   }
-
-  // Load persistent trends store from disk
-  let trendsStore: any[] = [];
-  try {
-    if (fs.existsSync(TRENDS_FILE)) {
-      const raw = fs.readFileSync(TRENDS_FILE, 'utf-8');
-      trendsStore = JSON.parse(raw);
-    }
-  } catch (err) {
-    console.warn('Could not read trends.json, initializing fresh store:', err);
-    trendsStore = [];
-  }
-
-  const saveTrendsToDisk = () => {
-    try {
-      fs.writeFileSync(TRENDS_FILE, JSON.stringify(trendsStore, null, 2), 'utf-8');
-    } catch (err) {
-      console.error('Failed to persist trends to disk:', err);
-    }
-  };
-
-  // GET /api/discord/trends
-  // Returns all trends intelligence data connected via the Discord Trends channel (UGC webhook)
-  app.get('/api/discord/trends', async (req: Request, res: Response) => {
-    let webhookLive = false;
-    let webhookMetadata: any = {
-      channelId: DEFAULT_TRENDS_CHANNEL_ID,
-      channelName: '#trends-alpha',
-      guildId: ALPHA_GUILD_ID,
-      guildName: 'AlphaCollective',
-      webhookName: 'UGC',
-      url: DISCORD_TRENDS_WEBHOOK_URL,
-      topic: 'Verified Web3 Market Trends, Breakout Floor Calls, and Whale Forensics',
-    };
-
-    // Query live webhook details from Discord API
-    try {
-      const hookCheck = await fetch(DISCORD_TRENDS_WEBHOOK_URL);
-      if (hookCheck.ok) {
-        const info: any = await hookCheck.json();
-        webhookLive = true;
-        webhookMetadata = {
-          ...webhookMetadata,
-          channelId: info.channel_id || DEFAULT_TRENDS_CHANNEL_ID,
-          channelName: info.name === 'UGC' ? '#trends-alpha' : `#${String(info.name).toLowerCase()}`,
-          webhookName: info.name || 'UGC',
-          guildId: info.guild_id || ALPHA_GUILD_ID,
-        };
-      }
-    } catch (e) {
-      console.warn('Could not query Discord Trends webhook directly:', e);
-    }
-
-    // Refresh store from disk if updated
-    try {
-      if (fs.existsSync(TRENDS_FILE)) {
-        trendsStore = JSON.parse(fs.readFileSync(TRENDS_FILE, 'utf-8'));
-      }
-    } catch (err) {
-      // Keep memory version
-    }
-
-    // Calculate live telemetry metrics
-    const topCallItem = trendsStore.find((t: any) => t.gain?.includes('+')) || trendsStore[0];
-    const topCall = topCallItem?.badge?.replace('▲ ', '') || '+403% TOP CALL';
-    const whaleItem = trendsStore.find((t: any) => t.type === 'whales' || t.category?.includes('WHALE'));
-
-    res.json({
-      ok: true,
-      channel: webhookMetadata,
-      liveConnected: webhookLive,
-      totalCount: trendsStore.length,
-      trends: trendsStore,
-      telemetry: {
-        topCall,
-        topCallItem,
-        whaleFlow: whaleItem?.gain || '+84.2 ETH (24H)',
-        totalSignals: trendsStore.length,
-      },
-      syncedAt: new Date().toISOString(),
-    });
-  });
-
-  // POST /api/discord/trends/broadcast
-  // Broadcasts market signals, floor surges, and trends to the Trends Discord channel & persists to data/trends.json
-  app.post('/api/discord/trends/broadcast', async (req: Request, res: Response) => {
-    try {
-      const {
-        title,
-        category,
-        floorBefore,
-        floorAfter,
-        gain,
-        calledBy,
-        detail,
-        chain,
-      } = req.body || {};
-
-      if (!title) {
-        res.status(400).json({ error: 'Title is required' });
-        return;
-      }
-
-      const embed = {
-        title: `📈 TREND SIGNAL: ${title}`,
-        description: detail || 'Curated on-chain market movement tracked by Alpha Collective.',
-        color: 0xEF4444, // Red / Trend color
-        fields: [
-          ...(category ? [{ name: '🏷️ Category', value: category, inline: true }] : []),
-          ...(chain ? [{ name: '⛓️ Chain', value: chain, inline: true }] : []),
-          ...(gain ? [{ name: '📊 Movement / Gain', value: `**${gain}**`, inline: true }] : []),
-          ...(floorBefore && floorAfter
-            ? [
-                {
-                  name: '💰 Price Shift',
-                  value: `${floorBefore} ➔ **${floorAfter}**`,
-                  inline: true,
-                },
-              ]
-            : []),
-          ...(calledBy ? [{ name: '🎯 Called By', value: calledBy, inline: true }] : []),
-        ],
-        author: {
-          name: 'Alpha Collective Trends Intel',
-          icon_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-        },
-        footer: {
-          text: 'Alpha Collective • On-Chain Market Radar',
-          icon_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-        },
-        timestamp: new Date().toISOString(),
-      };
-
-      const hookRes = await fetch(DISCORD_TRENDS_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: 'Alpha Trends Radar',
-          avatar_url: 'https://cdn.discordapp.com/icons/1505079950317715589/a_065e88d011f0c29f.png',
-          embeds: [embed],
-        }),
-      });
-
-      // Persist to local trends data
-      const newSignal = {
-        id: `trend-${Date.now().toString(36)}-${Math.floor(100 + Math.random() * 900)}`,
-        title,
-        category: category || 'SURGE',
-        badge: gain ? `▲ ${gain}` : 'VERIFIED SIGNAL',
-        badgeColor:
-          category === 'MINT'
-            ? 'bg-[#38BDF8]/20 text-[#38BDF8]'
-            : category === 'WHALE'
-            ? 'bg-[#F59E0B]/20 text-[#F59E0B]'
-            : 'bg-[#10B981]/20 text-[#34D399]',
-        detail:
-          detail ||
-          `${floorBefore ? `Floor ${floorBefore} ➔ ` : ''}${floorAfter || ''}${
-            calledBy ? ` • Called by ${calledBy}` : ''
-          }`,
-        floorBefore: floorBefore || '',
-        floorAfter: floorAfter || '',
-        gain: gain || 'Active Call',
-        calledBy: calledBy || 'Alpha Collective Member',
-        chain: chain || 'Ethereum',
-        type:
-          category?.toLowerCase() === 'mint'
-            ? 'mints'
-            : category?.toLowerCase() === 'whale'
-            ? 'whales'
-            : 'surges',
-        timestamp: new Date().toISOString(),
-        channelId: DEFAULT_TRENDS_CHANNEL_ID,
-        source: 'Discord #trends (UGC Webhook)',
-      };
-
-      trendsStore.unshift(newSignal);
-      saveTrendsToDisk();
-
-      if (hookRes.ok) {
-        res.json({
-          ok: true,
-          message: 'Trend signal broadcasted to Discord Trends channel and saved successfully',
-          signal: newSignal,
-        });
-      } else {
-        const errorText = await hookRes.text();
-        res.status(200).json({
-          ok: true,
-          savedLocally: true,
-          warning: `Discord webhook returned: ${errorText}`,
-          signal: newSignal,
-        });
-      }
-    } catch (err: any) {
-      console.error('Failed to broadcast trend signal:', err);
-      res.status(500).json({ error: err.message || 'Internal error' });
-    }
-  });
 
   // =========================================================================
   // APPLICATION SUBMISSIONS ENDPOINTS (PERSISTENT DATA STORAGE)
@@ -1644,10 +2018,16 @@ async function startServer() {
     });
   });
 
+  const httpServer = http.createServer(app);
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: { server: httpServer },
+        watch: null,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1659,7 +2039,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${PORT}`);
   });
 }

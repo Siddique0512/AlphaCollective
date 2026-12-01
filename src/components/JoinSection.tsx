@@ -49,18 +49,18 @@ export const JoinSection: React.FC<JoinSectionProps> = ({ onApplyClick }) => {
   return (
     <section
       id="join-section"
-      className="bg-[#0B0B0C] text-[#F5F5F3] py-24 sm:py-32 border-b border-[#29292B] relative overflow-hidden select-none"
+      className="bg-[#0B0B0C] text-[#F5F5F3] py-16 sm:py-32 border-b border-[#29292B] relative overflow-hidden select-none"
     >
       {/* Ambient Radial Lighting */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] sm:w-[1000px] h-[450px] sm:h-[600px] bg-[radial-gradient(ellipse_at_center,rgba(215,25,32,0.08)_0%,rgba(168,168,165,0.03)_40%,transparent_75%)] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[1000px] h-[300px] sm:h-[600px] bg-[radial-gradient(ellipse_at_center,rgba(215,25,32,0.08)_0%,rgba(168,168,165,0.03)_40%,transparent_75%)] pointer-events-none" />
 
       {/* Subtle Architectural Orbit Rings */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[640px] h-[640px] rounded-full border border-white/[0.03] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[920px] h-[920px] rounded-full border border-dashed border-white/[0.02] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[640px] h-[340px] sm:h-[640px] rounded-full border border-white/[0.03] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] sm:w-[920px] h-[500px] sm:h-[920px] rounded-full border border-dashed border-white/[0.02] pointer-events-none" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Centerpiece Invitation Portal Card */}
-        <div className="relative rounded-2xl bg-gradient-to-b from-[#151519] via-[#111114] to-[#0D0D10] border border-[#29292F] p-8 sm:p-12 md:p-16 text-center overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.85)]">
+        <div className="relative rounded-2xl bg-gradient-to-b from-[#151519] via-[#111114] to-[#0D0D10] border border-[#29292F] p-6 sm:p-12 md:p-16 text-center overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.85)]">
           {/* Top Metallic Rim Highlight */}
           <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent pointer-events-none" />
           <div className="absolute bottom-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#D71920]/40 to-transparent pointer-events-none" />
@@ -95,16 +95,16 @@ export const JoinSection: React.FC<JoinSectionProps> = ({ onApplyClick }) => {
           </h2>
 
           {/* Supporting Description */}
-          <p className="text-sm sm:text-base font-sans text-[#A8A8A5] max-w-xl mx-auto leading-relaxed mb-9">
-            Selective admission for dedicated Web3 traders, developers, and alpha hunters. Fill out the membership form to receive your verified Discord access pass.
+          <p className="text-sm sm:text-base font-sans text-[#A8A8A5] max-w-xl mx-auto leading-relaxed mb-7 sm:mb-9">
+            Selective admission for dedicated Web3 traders, developers, and alpha hunters. Fill out the joining form and wait for your turn to be in.
           </p>
 
           {/* Primary & Secondary Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={onApplyClick}
-              className="inline-flex items-center gap-2.5 px-8 sm:px-10 py-4 rounded-sm bg-[#D71920] hover:bg-[#B8151B] text-white text-xs sm:text-sm font-sans font-semibold tracking-wider uppercase transition-all shadow-[0_6px_28px_rgba(215,25,32,0.35)] hover:-translate-y-0.5 cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2.5 px-6 sm:px-10 py-3.5 sm:py-4 rounded-sm bg-[#D71920] hover:bg-[#B8151B] text-white text-xs sm:text-sm font-sans font-semibold tracking-wider uppercase transition-all shadow-[0_6px_28px_rgba(215,25,32,0.35)] hover:-translate-y-0.5 cursor-pointer"
             >
               <span>APPLY TO JOIN ALPHA</span>
               <ArrowUpRight className="w-4 h-4" />
@@ -114,7 +114,7 @@ export const JoinSection: React.FC<JoinSectionProps> = ({ onApplyClick }) => {
               href={X_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-7 sm:px-8 py-4 rounded-sm bg-[#141418] hover:bg-[#1C1C22] border border-[#2E2E36] hover:border-[#A8A8A5] text-[#F5F5F3] text-xs sm:text-sm font-sans font-semibold tracking-wider uppercase transition-all hover:-translate-y-0.5 cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 sm:py-4 rounded-sm bg-[#141418] hover:bg-[#1C1C22] border border-[#2E2E36] hover:border-[#A8A8A5] text-[#F5F5F3] text-xs sm:text-sm font-sans font-semibold tracking-wider uppercase transition-all hover:-translate-y-0.5 cursor-pointer"
             >
               <span>FOLLOW ON X</span>
               <ArrowUpRight className="w-4 h-4 text-[#A8A8A5]" />
@@ -123,13 +123,13 @@ export const JoinSection: React.FC<JoinSectionProps> = ({ onApplyClick }) => {
         </div>
 
         {/* 3 Elevated Community Highlights Grid (Non-link display cards) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mt-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mt-5 sm:mt-6">
           {PERKS.map((perk) => {
             const Icon = perk.icon;
             return (
               <div
                 key={perk.num}
-                className={`group relative p-6 sm:p-7 bg-[#131317] border border-[#26262C] ${perk.borderHover} rounded-2xl transition-all duration-300 shadow-[0_12px_35px_rgba(0,0,0,0.6)] flex flex-col justify-between overflow-hidden text-left`}
+                className={`group relative p-5 sm:p-7 bg-[#131317] border border-[#26262C] ${perk.borderHover} rounded-2xl transition-all duration-300 shadow-[0_12px_35px_rgba(0,0,0,0.6)] flex flex-col justify-between overflow-hidden text-left`}
               >
                 {/* Subtle Top-Right Radial Glow */}
                 <div

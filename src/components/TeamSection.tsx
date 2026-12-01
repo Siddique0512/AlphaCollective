@@ -66,7 +66,7 @@ export const TeamSection: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [profileIndex, nextProfile, prevProfile]);
 
-  // Constellation Node Positions (percentage based relative to center for 6 team members)
+  // Constellation Node Positions (percentage based relative to center for 7 team members)
   const nodeLayouts = [
     {
       id: 'team-1', // NFTGuroETH (Founder)
@@ -78,49 +78,58 @@ export const TeamSection: React.FC = () => {
       delay: 0,
     },
     {
-      id: 'team-2', // Finisher (Developer, Content Creator & CM)
-      xPercent: 84,
-      yPercent: 28,
-      cx: 840,
-      cy: 154,
+      id: 'team-2', // Finisher (DEV, CC & CM)
+      xPercent: 82,
+      yPercent: 24,
+      cx: 820,
+      cy: 132,
       floatDuration: 6.2,
       delay: 0.8,
     },
     {
-      id: 'team-3', // Salman Ali (CM)
-      xPercent: 84,
-      yPercent: 70,
-      cx: 840,
-      cy: 385,
+      id: 'team-3', // Salman Ali (Collab Manager)
+      xPercent: 88,
+      yPercent: 62,
+      cx: 880,
+      cy: 341,
       floatDuration: 5.8,
       delay: 1.4,
     },
     {
-      id: 'team-4', // Dex (CM)
-      xPercent: 50,
-      yPercent: 82,
-      cx: 500,
-      cy: 451,
+      id: 'team-4', // Dex (Collab Manager)
+      xPercent: 68,
+      yPercent: 84,
+      cx: 680,
+      cy: 462,
       floatDuration: 6.6,
       delay: 0.4,
     },
     {
-      id: 'team-6', // Retinz (CM)
-      xPercent: 16,
-      yPercent: 70,
-      cx: 160,
-      cy: 385,
+      id: 'team-6', // Retinz (Collab Manager)
+      xPercent: 32,
+      yPercent: 84,
+      cx: 320,
+      cy: 462,
       floatDuration: 6.0,
       delay: 0.6,
     },
     {
-      id: 'team-7', // Light (CM)
-      xPercent: 16,
-      yPercent: 28,
-      cx: 160,
-      cy: 154,
+      id: 'team-7', // Light (Collab Manager)
+      xPercent: 12,
+      yPercent: 62,
+      cx: 120,
+      cy: 341,
       floatDuration: 6.4,
       delay: 1.6,
+    },
+    {
+      id: 'team-8', // Devil (Collab Manager)
+      xPercent: 18,
+      yPercent: 24,
+      cx: 180,
+      cy: 132,
+      floatDuration: 5.6,
+      delay: 1.0,
     },
   ];
 
@@ -135,30 +144,82 @@ export const TeamSection: React.FC = () => {
   return (
     <section
       id="team-section"
-      className="bg-[#0B0B0C] text-[#F5F5F3] py-24 sm:py-32 border-b border-[#29292B] relative overflow-hidden select-none"
+      className="bg-[#0B0B0C] text-[#F5F5F3] py-16 sm:py-32 border-b border-[#29292B] relative overflow-hidden select-none"
     >
       {/* Background Subtle Silver Dust & Dark Gradients */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(20,20,22,0.6)_0%,rgba(11,11,12,0.98)_75%)] pointer-events-none" />
 
       {/* Subtle Graphite Orbit Rings */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-white/[0.03] pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[760px] h-[760px] rounded-full border border-white/[0.02] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[520px] h-[360px] sm:h-[520px] rounded-full border border-white/[0.03] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] sm:w-[760px] h-[540px] sm:h-[760px] rounded-full border border-white/[0.02] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         
         {/* Section Header */}
-        <div className="text-center max-w-5xl mx-auto mb-12 sm:mb-16">
-          <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-bold tracking-tight uppercase text-[#F5F5F3] mb-3 whitespace-nowrap">
+        <div className="text-center max-w-5xl mx-auto mb-8 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-sans font-bold tracking-tight uppercase text-[#F5F5F3] mb-3 text-balance">
             THE PEOPLE BEHIND <span className="text-[#A8A8A5] font-light">ALPHA</span>
           </h2>
+          <p className="md:hidden text-xs font-mono text-[#888885]">
+            Tap any team member to view their profile
+          </p>
         </div>
 
-        {/* Constellation Interactive Arena */}
+        {/* Mobile Touch-Friendly Team Roster Grid (< md) */}
+        <div className="md:hidden space-y-3">
+          {TEAM_DATA.map((member, index) => (
+            <button
+              key={`mobile-${member.id}`}
+              type="button"
+              onClick={() => openProfile(index)}
+              className="w-full min-h-[76px] p-3.5 rounded-xl bg-[#141416]/90 active:bg-[#1C1C22] border border-[#29292B] hover:border-[#D71920]/50 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="relative w-12 h-12 rounded-full bg-[#0B0B0C] border border-[#2B2D31] overflow-hidden shrink-0">
+                  <div className="absolute inset-0 flex items-center justify-center font-sans font-bold text-sm text-[#F5F5F3]">
+                    {member.initials || member.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  {member.image && (
+                    <img
+                      src={member.image}
+                      alt={member.name}
+                      referrerPolicy="no-referrer"
+                      className="relative z-10 w-full h-full object-cover object-center"
+                      onError={(e) => {
+                        (e.currentTarget as HTMLElement).style.display = 'none';
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono text-[#888885]">
+                      {member.number?.split('/')[0].trim() || `0${index + 1}`}
+                    </span>
+                    <span className="font-sans font-bold text-base text-[#F5F5F3] uppercase tracking-wide truncate">
+                      {member.name}
+                    </span>
+                  </div>
+                  <div className="text-xs font-sans text-[#A8A8A5] truncate mt-0.5">
+                    {member.role}
+                  </div>
+                </div>
+              </div>
+
+              <span className="shrink-0 w-9 h-9 rounded-lg bg-[#0B0B0C] border border-[#29292B] flex items-center justify-center text-[#A8A8A5]">
+                <ArrowRight className="w-4 h-4" />
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {/* Constellation Interactive Arena (Tablet & Desktop md+) */}
         <div
           ref={containerRef}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
-          className="relative w-full h-[620px] sm:h-[680px] md:h-[720px] rounded-2xl bg-[#141416]/80 border border-[#29292B] backdrop-blur-md overflow-hidden flex items-center justify-center shadow-[0_20px_60px_rgba(0,0,0,0.8)]"
+          className="hidden md:flex relative w-full h-[680px] lg:h-[720px] rounded-2xl bg-[#141416]/80 border border-[#29292B] backdrop-blur-md overflow-hidden items-center justify-center shadow-[0_20px_60px_rgba(0,0,0,0.8)]"
         >
           {/* Subtle Ambient Hover Glow */}
           <div
@@ -434,7 +495,7 @@ export const TeamSection: React.FC = () => {
           ========================================================================= */}
       <AnimatePresence>
         {profileIndex !== null && currentMember && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md">
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/85 backdrop-blur-md">
             
             <div
               className="absolute inset-0"
@@ -442,11 +503,11 @@ export const TeamSection: React.FC = () => {
             />
 
             <motion.div
-              initial={{ opacity: 0, scale: 0.94, y: 15 }}
+              initial={{ opacity: 0, scale: 0.96, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 15 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="relative w-full max-w-3xl rounded-xl bg-gradient-to-b from-[#18181B] to-[#0B0B0C] border border-[#29292B] text-[#F5F5F3] shadow-[0_0_60px_rgba(0,0,0,0.95)] overflow-hidden z-10"
+              exit={{ opacity: 0, scale: 0.96, y: 20 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-xl bg-gradient-to-b from-[#18181B] to-[#0B0B0C] border border-[#29292B] text-[#F5F5F3] shadow-[0_0_60px_rgba(0,0,0,0.95)] z-10"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Silver Rim Top Line */}
@@ -455,18 +516,18 @@ export const TeamSection: React.FC = () => {
               {/* Close Button Top-Right */}
               <button
                 onClick={closeProfile}
-                className="absolute top-4 right-4 sm:top-6 sm:right-6 p-2 rounded-sm bg-[#141416] hover:bg-[#202024] text-[#A8A8A5] hover:text-white border border-[#29292B] transition-colors cursor-pointer flex items-center gap-1 text-xs font-mono z-20"
+                className="sticky sm:absolute top-3 right-3 sm:top-6 sm:right-6 ml-auto mt-3 mr-3 sm:m-0 min-h-[40px] px-3 py-2 rounded-sm bg-[#141416] hover:bg-[#202024] text-[#A8A8A5] hover:text-white border border-[#29292B] transition-colors cursor-pointer flex items-center gap-1 text-xs font-mono z-20"
                 aria-label="Close profile modal"
               >
                 <span>Close</span>
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 p-6 sm:p-10 md:p-12 items-center">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 px-5 pb-6 pt-2 sm:p-10 md:p-12 items-center">
                 
                 {/* Left Side: Large Portrait */}
                 <div className="md:col-span-5 flex flex-col items-center justify-center">
-                  <div className="relative w-44 h-44 sm:w-56 sm:h-56 rounded-full bg-[#141416] border-2 border-[#A8A8A5]/40 shadow-[0_0_40px_rgba(0,0,0,0.8)] overflow-hidden group">
+                  <div className="relative w-28 h-28 sm:w-52 sm:h-52 md:w-56 md:h-56 rounded-full bg-[#141416] border-2 border-[#A8A8A5]/40 shadow-[0_0_40px_rgba(0,0,0,0.8)] overflow-hidden group">
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,#26262A_0%,#0B0B0C_70%)] z-0" />
                     
                     {/* Centered Fallback Initials */}
@@ -489,8 +550,8 @@ export const TeamSection: React.FC = () => {
                     <div className="absolute inset-2 rounded-full border border-white/[0.05] animate-[spin_40s_linear_infinite] pointer-events-none z-20" />
                   </div>
 
-                  <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#141416] border border-[#29292B] text-[10px] font-sans font-medium text-[#A8A8A5] uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#D71920]" />
+                  <div className="mt-4 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-[#141416] border border-[#29292B] text-[10px] font-sans font-medium text-[#A8A8A5] uppercase tracking-wider text-center">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D71920] shrink-0" />
                     <span>{currentMember.badge || 'VERIFIED OPERATOR'}</span>
                   </div>
                 </div>
@@ -545,34 +606,43 @@ export const TeamSection: React.FC = () => {
                         {currentMember.bio}
                       </p>
 
-                      <div className="pt-2 flex flex-wrap items-center gap-6">
-                        <a
-                          href={currentMember.xLink || (currentMember.xHandle ? `https://x.com/${String(currentMember.xHandle).replace('X:', '').replace('@', '').trim()}` : '#')}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-sans font-semibold text-white hover:text-[#D71920] uppercase tracking-[0.06em] transition-colors border-b border-white/25 pb-0.5"
-                        >
-                          <span>{currentMember.xHandle} ↗</span>
-                        </a>
+                      {(currentMember.xHandle || currentMember.discordHandle) && (
+                        <div className="pt-2 flex flex-wrap items-center gap-6">
+                          {currentMember.xHandle && (
+                            <a
+                              href={currentMember.xLink || `https://x.com/${String(currentMember.xHandle).replace('X:', '').replace('@', '').trim()}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-sans font-semibold text-white hover:text-[#D71920] uppercase tracking-[0.06em] transition-colors border-b border-white/25 pb-0.5"
+                            >
+                              <span>{currentMember.xHandle} ↗</span>
+                            </a>
+                          )}
 
-                        {currentMember.discordHandle && (
-                          <a
-                            href={currentMember.discordLink || 'https://discord.gg/awSJ7sRYMu'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-sans font-semibold text-white hover:text-[#D71920] uppercase tracking-[0.06em] transition-colors border-b border-white/25 pb-0.5"
-                          >
-                            <span>DC:@{String(currentMember.discordHandle || '').replace('@', '')} ↗</span>
-                          </a>
-                        )}
-                      </div>
+                          {currentMember.discordHandle && (
+                            <a
+                              href={currentMember.discordLink || 'https://discord.gg/awSJ7sRYMu'}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-sans font-semibold text-white hover:text-[#D71920] uppercase tracking-[0.06em] transition-colors border-b border-white/25 pb-0.5"
+                            >
+                              <span>
+                              {/^\d+$/.test(String(currentMember.discordHandle || '').trim())
+                                ? `DC ID:${String(currentMember.discordHandle).trim()}`
+                                : `DC:@${String(currentMember.discordHandle || '').replace('@', '')}`}{' '}
+                              ↗
+                            </span>
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </motion.div>
                   </AnimatePresence>
 
-                  <div className="pt-6 border-t border-[#29292B] flex items-center justify-between">
+                  <div className="pt-4 sm:pt-6 border-t border-[#29292B] flex items-center justify-between gap-2">
                     <button
                       onClick={prevProfile}
-                      className="px-3.5 py-2 rounded-sm bg-[#141416] hover:bg-[#202024] border border-[#29292B] text-xs font-sans font-medium uppercase tracking-wider transition-colors flex items-center gap-1.5 text-[#A8A8A5] hover:text-white cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-2 rounded-sm bg-[#141416] hover:bg-[#202024] border border-[#29292B] text-xs font-sans font-medium uppercase tracking-wider transition-colors flex items-center gap-1.5 text-[#A8A8A5] hover:text-white cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>PREVIOUS</span>
@@ -584,7 +654,7 @@ export const TeamSection: React.FC = () => {
 
                     <button
                       onClick={nextProfile}
-                      className="px-3.5 py-2 rounded-sm bg-[#141416] hover:bg-[#202024] border border-[#29292B] text-xs font-sans font-medium uppercase tracking-wider transition-colors flex items-center gap-1.5 text-[#A8A8A5] hover:text-white cursor-pointer"
+                      className="min-h-[44px] px-3.5 py-2 rounded-sm bg-[#141416] hover:bg-[#202024] border border-[#29292B] text-xs font-sans font-medium uppercase tracking-wider transition-colors flex items-center gap-1.5 text-[#A8A8A5] hover:text-white cursor-pointer"
                     >
                       <span>NEXT</span>
                       <ArrowRight className="w-3.5 h-3.5" />

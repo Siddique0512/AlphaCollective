@@ -3,11 +3,9 @@ import {
   ArrowUpRight,
   Ticket,
   TrendingUp,
-  Gamepad2,
   Gift,
   Sparkles,
   CheckCircle2,
-  Flame,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -15,19 +13,34 @@ import {
   ChevronRight,
   X,
   ShieldCheck,
-  Trophy,
   Radio,
   Activity,
-  Zap,
-  Users
 } from 'lucide-react';
-import { COMMUNITY_WINS_DATA, OFFICIAL_LINKS } from '../content/ecosystem';
+import { COMMUNITY_WINS_DATA } from '../content/ecosystem';
 import { CommunityWin } from '../types';
 import { PillarDetailModal, PillarType } from './PillarDetailModal';
-import { useDiscordSync } from '../hooks/useDiscordSync';
 import { useTesseraRaffles } from '../hooks/useTesseraRaffles';
-import { useDiscordAirdrops } from '../hooks/useDiscordAirdrops';
-import { useDiscordTrends } from '../hooks/useDiscordTrends';
+import { useDiscordDailyMints } from '../hooks/useDiscordDailyMints';
+import { useCryptoMarkets } from '../hooks/useCryptoMarkets';
+
+function formatUsdCompact(num: number): string {
+  if (!Number.isFinite(num) || num <= 0) return '$0';
+  if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
+  if (num >= 1e9) return `$${(num / 1e9).toFixed(1)}B`;
+  if (num >= 1e6) return `$${(num / 1e6).toFixed(1)}M`;
+  return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+}
+
+function formatSpotPrice(price: number): string {
+  if (!Number.isFinite(price)) return '$0.00';
+  if (price >= 1000) {
+    return `$${price.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  }
+  if (price >= 1) {
+    return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+  return `$${price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+}
 
 interface WhatWeDoProps {
   openRafflesSignal?: number;
@@ -36,10 +49,9 @@ interface WhatWeDoProps {
 export const WhatWeDo: React.FC<WhatWeDoProps> = ({
   openRafflesSignal = 0,
 }) => {
-  const discord = useDiscordSync(OFFICIAL_LINKS.discordGuildId, OFFICIAL_LINKS.discordInvitePlaceholder);
   const tessera = useTesseraRaffles();
-  const airdropData = useDiscordAirdrops();
-  const trendsData = useDiscordTrends();
+  const dailyMints = useDiscordDailyMints();
+  const cryptoMarkets = useCryptoMarkets(12);
   const [activeScreenshotWin, setActiveScreenshotWin] = useState<CommunityWin | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [activePillarModal, setActivePillarModal] = useState<PillarType | null>(null);
@@ -111,12 +123,12 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
   return (
     <section
       id="what-we-do-section"
-      className="bg-[#0B0B0C] text-[#F5F5F3] py-24 sm:py-32 border-b border-[#29292B] relative select-none"
+      className="bg-[#0B0B0C] text-[#F5F5F3] py-16 sm:py-32 border-b border-[#29292B] relative select-none"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 sm:mb-16 gap-4 sm:gap-6">
           <div>
             <h2 className="text-3xl sm:text-5xl md:text-6xl font-sans font-bold text-white uppercase tracking-tight">
               WHAT WE <span className="text-[#A8A8A5] font-light">DO</span>
@@ -125,7 +137,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
         </div>
 
         {/* 4 Large Enhanced Interactive Experience Panels */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 mb-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 mb-16 sm:mb-24">
           
           {/* ============================================================== */}
           {/* PILLAR 1: RAFFLES                                              */}
@@ -133,23 +145,23 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
           <div
             id="pillar-card-raffles"
             onClick={() => setActivePillarModal('raffles')}
-            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#10B981]/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(16,185,129,0.12)] cursor-pointer overflow-hidden"
+            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#10B981]/50 rounded-2xl p-5 sm:p-8 flex flex-col justify-between min-h-0 sm:min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(16,185,129,0.12)] cursor-pointer overflow-hidden"
           >
             {/* Ambient Corner Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.08)_0%,transparent_70%)] pointer-events-none group-hover:scale-110 transition-transform duration-500" />
             
             {/* Large Watermark Number */}
-            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-8xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#1F2321] transition-colors duration-300">
+            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-7xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#1F2321] transition-colors duration-300">
               01
             </div>
 
             {/* Top Row: Identifier, Status & Badge */}
-            <div className="flex items-center justify-between relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 relative z-10">
               <span className="text-xs font-mono font-medium text-[#888885] tracking-wider uppercase">
                 01 / RAFFLES
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#10B981]/10 text-[#34D399] border border-[#10B981]/25 text-[10px] font-mono">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
                   {tessera.stats.activeCount} LIVE ON DISCORD
@@ -285,36 +297,38 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
           </div>
 
           {/* ============================================================== */}
-          {/* PILLAR 2: AIRDROPS                                             */}
+          {/* PILLAR 2: DAILY MINTS                                          */}
           {/* ============================================================== */}
           <div
-            id="pillar-card-airdrops"
-            onClick={() => setActivePillarModal('airdrops')}
-            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#38BDF8]/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(56,189,248,0.12)] cursor-pointer overflow-hidden"
+            id="pillar-card-daily-mints"
+            onClick={() => setActivePillarModal('daily-mints')}
+            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#38BDF8]/50 rounded-2xl p-5 sm:p-8 flex flex-col justify-between min-h-0 sm:min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(56,189,248,0.12)] cursor-pointer overflow-hidden"
           >
             {/* Ambient Corner Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.08)_0%,transparent_70%)] pointer-events-none group-hover:scale-110 transition-transform duration-500" />
             
             {/* Large Watermark Number */}
-            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-8xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#18232E] transition-colors duration-300">
+            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-7xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#18232E] transition-colors duration-300">
               02
             </div>
 
             {/* Top Row: Identifier, Status & Badge */}
-            <div className="flex items-center justify-between relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 relative z-10">
               <span className="text-xs font-mono font-medium text-[#888885] tracking-wider uppercase">
-                02 / AIRDROPS
+                02 / DAILY MINTS
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8]/25 text-[10px] font-mono">
                   <Sparkles className="w-3 h-3 text-[#38BDF8] animate-pulse" />
-                  +{airdropData.airdrops.length} ACTIVE INTEL
+                  {dailyMints.mints.length > 0
+                    ? `${dailyMints.mints.length} IN SEQUENCE`
+                    : '#DAILY-MINTS'}
                 </span>
 
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B0B0C] border border-[#29292B] text-[10px] font-sans font-medium text-[#A8A8A5] uppercase tracking-wider">
                   <Gift className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>HUNTER FEED</span>
+                  <span>DAILY SCHEDULE</span>
                 </div>
               </div>
             </div>
@@ -322,13 +336,13 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
             {/* Title & Tagline */}
             <div className="space-y-1.5 relative z-10 mt-5">
               <h3 className="text-2xl sm:text-3xl font-sans font-bold text-white uppercase tracking-tight leading-none group-hover:translate-x-1 transition-transform">
-                AIRDROPS
+                DAILY MINTS
               </h3>
               <p className="text-sm sm:text-base font-sans font-medium text-[#C8C8C5] tracking-wide">
-                Never miss a generational allocation.
+                Today&apos;s curated mint lineup in sequence.
               </p>
               <p className="text-xs font-sans text-[#888885] leading-relaxed">
-                Curated testnets, volume farming, node setups, and verified checklists sourced directly from Discord and led by Finisher.
+                Synced daily from our Discord #daily-mints feed and displayed in chronological sequence from #01 onward.
               </p>
             </div>
 
@@ -337,94 +351,113 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
               <div className="flex items-center justify-between text-[11px] font-mono border-b border-[#1A1A1F] pb-2">
                 <span className="text-white font-semibold flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  Discord Feed: #{(airdropData.channel?.channelName || (airdropData.channel as any)?.name || 'airdrop-alpha').replace('#', '')}
+                  Discord Feed: #{(dailyMints.channel?.channelName || 'daily-mints').replace('#', '')}
                 </span>
-                <span className="text-[10px] text-[#34D399] flex items-center gap-1 font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  SYNCED LIVE
-                </span>
+                {dailyMints.liveConnected ? (
+                  <span className="text-[10px] text-[#34D399] flex items-center gap-1 font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    SYNCED LIVE
+                  </span>
+                ) : (
+                  <span className="text-[10px] text-[#38BDF8] flex items-center gap-1 font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+                    {dailyMints.isSyncing ? 'SYNCING...' : 'CHANNEL LINKED'}
+                  </span>
+                )}
               </div>
 
-              {/* 2 Live Airdrop Previews */}
-              <div className="space-y-1.5 text-[10px] font-mono">
-                <div className="flex items-center justify-between bg-[#141416] p-2 rounded-lg border border-[#222226]">
-                  <div className="space-y-0.5 truncate">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-white font-bold text-xs truncate">Monad Testnet Phase 2</span>
-                      <span className="text-[#38BDF8] font-bold text-[10px]">HOT</span>
+              {/* Sequenced Daily Mint Previews */}
+              {dailyMints.mints.length > 0 ? (
+                <div className="space-y-1.5 text-[10px] font-mono">
+                  {dailyMints.mints.slice(0, 3).map((mint) => (
+                    <div
+                      key={mint.id}
+                      className="flex items-center justify-between gap-2 bg-[#141416] p-2 rounded-lg border border-[#222226]"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-6 h-6 rounded bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] font-bold text-[10px] flex items-center justify-center shrink-0">
+                          {String(mint.sequence).padStart(2, '0')}
+                        </span>
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="text-white font-bold text-xs truncate">
+                            {mint.title}
+                          </div>
+                          <div className="text-[10px] text-[#888885] truncate">
+                            {mint.chain} • {mint.mintTime}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[#34D399] font-bold shrink-0">
+                        {mint.mintPrice}
+                      </span>
                     </div>
-                    <div className="text-[10px] text-[#888885]">
-                      Devnet / Public Testnet • Parallel EVM
-                    </div>
-                  </div>
-                  <span className="text-[#34D399] font-bold shrink-0">$3K - $12K+</span>
+                  ))}
                 </div>
-
-                <div className="flex items-center justify-between bg-[#141416] p-2 rounded-lg border border-[#222226]">
-                  <div className="space-y-0.5 truncate">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-white font-bold text-xs truncate">Berachain bArtio & Boyco</span>
-                      <span className="text-[#A78BFA] font-bold text-[10px]">CONFIRMED</span>
-                    </div>
-                    <div className="text-[10px] text-[#888885]">
-                      Proof-of-Liquidity • Final V2 Testnet
-                    </div>
+              ) : (
+                <div className="bg-[#141416] p-3 rounded-lg border border-[#222226] text-[10px] font-mono space-y-1">
+                  <div className="flex items-center justify-between text-white font-semibold">
+                    <span>Channel #daily-mints Connected</span>
+                    <span className="text-[#38BDF8]">DAILY SYNC</span>
                   </div>
-                  <span className="text-[#34D399] font-bold shrink-0">$2.5K - $8.5K+</span>
+                  <p className="text-[#888885] font-sans text-[11px] leading-relaxed">
+                    {dailyMints.isSyncing
+                      ? 'Fetching today’s sequential mint drops from Discord...'
+                      : dailyMints.botConfigured
+                      ? 'No new mint entries posted in the current daily batch yet.'
+                      : 'Open to view the sequential Daily Mints feed and complete live bot token setup.'}
+                  </p>
                 </div>
-              </div>
+              )}
 
-              {/* Hunter Lead Attribution */}
+              {/* Sequence Footer */}
               <div className="flex items-center justify-between pt-1 text-[10px] font-mono">
-                <span className="text-[#888885] flex items-center gap-1">
-                  Lead Hunter: <strong className="text-white">@Finisher</strong> (Alpha Collective Dev)
+                <span className="text-[#888885]">
+                  Sequence Order:{' '}
+                  <strong className="text-white">
+                    #{String(1).padStart(2, '0')} → #{String(Math.max(dailyMints.mints.length, 1)).padStart(2, '0')}
+                  </strong>
                 </span>
                 <span className="text-[#38BDF8] font-semibold">
-                  STEP-BY-STEP GUIDES
+                  BATCH: {dailyMints.dailyBatchDate}
                 </span>
               </div>
             </div>
 
             {/* Bottom Status Line */}
             <div className="pt-3 border-t border-[#222225] flex items-center justify-between relative z-10 text-[11px] font-sans font-medium text-[#777775]">
-              <span>ALPHA AIRDROP RADAR</span>
+              <span>ALPHA DAILY MINTS</span>
               <span className="group-hover:text-white transition-colors flex items-center gap-1 font-mono">
-                EXPLORE AIRDROP GUIDE <ArrowUpRight className="w-3 h-3 text-[#38BDF8]" />
+                VIEW DAILY MINTS <ArrowUpRight className="w-3 h-3 text-[#38BDF8]" />
               </span>
             </div>
           </div>
 
           {/* ============================================================== */}
-          {/* PILLAR 3: TRENDS (Previously 02, now 03)                       */}
+          {/* PILLAR 3: X TRENDS                                             */}
           {/* ============================================================== */}
           <div
             id="pillar-card-trends"
             onClick={() => setActivePillarModal('trends')}
-            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#D71920]/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(215,25,32,0.12)] cursor-pointer overflow-hidden"
+            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#D71920]/50 rounded-2xl p-5 sm:p-8 flex flex-col justify-between min-h-0 sm:min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(215,25,32,0.12)] cursor-pointer overflow-hidden"
           >
             {/* Ambient Corner Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-[radial-gradient(circle_at_top_right,rgba(215,25,32,0.08)_0%,transparent_70%)] pointer-events-none group-hover:scale-110 transition-transform duration-500" />
             
             {/* Large Watermark Number */}
-            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-8xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#231E1F] transition-colors duration-300">
+            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-7xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#231E1F] transition-colors duration-300">
               03
             </div>
 
             {/* Top Row: Identifier, Status & Badge */}
-            <div className="flex items-center justify-between relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 relative z-10">
               <span className="text-xs font-mono font-medium text-[#888885] tracking-wider uppercase">
                 03 / TRENDS
               </span>
 
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#D71920]/10 text-[#EF4444] border border-[#D71920]/25 text-[10px] font-mono font-bold">
-                  <Flame className="w-3 h-3 text-[#D71920] animate-pulse" />
-                  {trendsData.telemetry.topCall || '+403% TOP CALL'}
-                </span>
-
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B0B0C] border border-[#29292B] text-[10px] font-sans font-medium text-[#A8A8A5] uppercase tracking-wider">
                   <TrendingUp className="w-3.5 h-3.5 text-[#EF4444]" />
-                  <span>MARKET INTEL</span>
+                  <span>X TRENDS</span>
                 </div>
               </div>
             </div>
@@ -435,124 +468,72 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                 TRENDS
               </h3>
               <p className="text-sm sm:text-base font-sans font-medium text-[#C8C8C5] tracking-wide">
-                Find something worth talking about.
+                Live trending topics on X.
               </p>
               <p className="text-xs font-sans text-[#888885] leading-relaxed">
-                Curated signals, on-chain movements, and early insights sourced live via Discord UGC webhook.
+                Real-time X (Twitter) trends feed — awaiting X API connection.
               </p>
             </div>
 
-            {/* Dynamic Interactive Micro-Widget */}
-            <div className="bg-[#0B0B0C] border border-[#1F1F24] rounded-xl p-3.5 my-4 space-y-2.5 relative z-10 group-hover:border-[#D71920]/30 transition-colors">
+            {/* Clean Empty State Pending X API Integration */}
+            <div className="bg-[#0B0B0C] border border-[#1F1F24] rounded-xl p-4 my-4 space-y-2 relative z-10 group-hover:border-[#D71920]/30 transition-colors">
               <div className="flex items-center justify-between text-[11px] font-mono border-b border-[#1A1A1F] pb-2">
                 <span className="text-white font-semibold flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-[#EF4444]" />
-                  Discord Feed: #{(trendsData.channel?.channelName || (trendsData.channel as any)?.name || 'trends-alpha').replace('#', '')}
+                  Source: X (Twitter) Trends API
                 </span>
-                <span className="text-[10px] text-[#34D399] flex items-center gap-1 font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  SYNCED LIVE
-                </span>
-              </div>
-
-              {/* Sparkline Curve + Top Signal from Webhook */}
-              {(() => {
-                const topSig = trendsData.telemetry.topCallItem || trendsData.trends[0];
-                return (
-                  <div className="flex items-center justify-between gap-3 bg-[#141416] p-2 rounded-lg border border-[#222226]">
-                    <div className="space-y-1 flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-white font-bold text-xs truncate">
-                          {topSig?.title || 'Cloud Quest Pass'}
-                        </span>
-                        <span className="text-[#34D399] font-mono text-[10px] font-bold">
-                          {topSig?.badge || '▲ +403%'}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-[#888885] font-mono truncate">
-                        {topSig?.detail || 'Floor $4.37 ➔ $22.01 • @NFTGuro'}
-                      </div>
-                    </div>
-
-                    {/* Mini SVG Sparkline */}
-                    <div className="w-20 h-9 flex items-center justify-center shrink-0">
-                      <svg viewBox="0 0 100 40" className="w-full h-full overflow-visible">
-                        <defs>
-                          <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#D71920" stopOpacity="0.4" />
-                            <stop offset="100%" stopColor="#D71920" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path
-                          d="M 0 35 Q 25 32 45 22 T 80 12 L 100 4 L 100 40 L 0 40 Z"
-                          fill="url(#trendGrad)"
-                        />
-                        <path
-                          d="M 0 35 Q 25 32 45 22 T 80 12 L 100 4"
-                          fill="none"
-                          stroke="#EF4444"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                        />
-                        <circle cx="100" cy="4" r="3.5" fill="#EF4444" className="animate-pulse" />
-                      </svg>
-                    </div>
-                  </div>
-                );
-              })()}
-
-              {/* Whale Tracking Metric */}
-              <div className="flex items-center justify-between pt-1 text-[10px] font-mono">
-                <span className="text-[#888885] flex items-center gap-1">
-                  <Zap className="w-3 h-3 text-[#F59E0B]" />
-                  Whale Net Flow: <strong className="text-white font-semibold">{trendsData.telemetry.whaleFlow || '+84.2 ETH (24H)'}</strong>
-                </span>
-                <span className="text-[#EF4444] font-semibold">
-                  HIGH CONVICTION
+                <span className="text-[10px] text-[#888885] font-bold">
+                  SETUP REQUIRED
                 </span>
               </div>
+              <p className="text-xs font-sans text-[#888885] leading-relaxed py-2">
+                No trends displayed yet. Connect an X API Bearer Token (Basic tier or higher) to stream current X trends here.
+              </p>
             </div>
 
             {/* Bottom Status Line */}
             <div className="pt-3 border-t border-[#222225] flex items-center justify-between relative z-10 text-[11px] font-sans font-medium text-[#777775]">
-              <span>ALPHA NETWORK ACCESS</span>
+              <span>X TRENDS FEED</span>
               <span className="group-hover:text-white transition-colors flex items-center gap-1 font-mono">
-                EXPLORE INTEL FEED <ArrowUpRight className="w-3 h-3 text-[#D71920]" />
+                VIEW REQUIREMENTS <ArrowUpRight className="w-3 h-3 text-[#D71920]" />
               </span>
             </div>
           </div>
 
           {/* ============================================================== */}
-          {/* PILLAR 4: GAMES (Previously 03, now 04)                        */}
+          {/* ============================================================== */}
+          {/* PILLAR 4: CRYPTO MARKETS                                       */}
           {/* ============================================================== */}
           <div
-            id="pillar-card-games"
-            onClick={() => setActivePillarModal('games')}
-            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#8B5CF6]/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(139,92,246,0.12)] cursor-pointer overflow-hidden"
+            id="pillar-card-markets"
+            onClick={() => setActivePillarModal('markets')}
+            className="group relative bg-[#141416] border border-[#26262B] hover:border-[#8B5CF6]/50 rounded-2xl p-5 sm:p-8 flex flex-col justify-between min-h-0 sm:min-h-[460px] transition-all duration-300 shadow-[0_10px_35px_rgba(0,0,0,0.6)] hover:shadow-[0_0_35px_rgba(139,92,246,0.12)] cursor-pointer overflow-hidden"
           >
             {/* Ambient Corner Glow */}
             <div className="absolute top-0 right-0 w-64 h-64 bg-[radial-gradient(circle_at_top_right,rgba(139,92,246,0.08)_0%,transparent_70%)] pointer-events-none group-hover:scale-110 transition-transform duration-500" />
             
             {/* Large Watermark Number */}
-            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-8xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#211F25] transition-colors duration-300">
+            <div className="absolute -bottom-6 -right-4 font-sans font-bold text-7xl sm:text-9xl text-[#1A1A1E] select-none pointer-events-none group-hover:text-[#211F25] transition-colors duration-300">
               04
             </div>
 
             {/* Top Row: Identifier, Status & Badge */}
-            <div className="flex items-center justify-between relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-2 relative z-10">
               <span className="text-xs font-mono font-medium text-[#888885] tracking-wider uppercase">
-                04 / GAMES
+                04 / MARKETS
               </span>
 
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#8B5CF6]/10 text-[#A78BFA] border border-[#8B5CF6]/25 text-[10px] font-mono">
-                  <Trophy className="w-3 h-3 text-[#F59E0B]" />
-                  2.5 ETH POT
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {cryptoMarkets.globalStats && (
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#8B5CF6]/10 text-[#A78BFA] border border-[#8B5CF6]/25 text-[10px] font-mono">
+                    <Activity className="w-3 h-3 text-[#A78BFA]" />
+                    BTC {cryptoMarkets.globalStats.btcDominance.toFixed(1)}% DOM
+                  </span>
+                )}
 
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#0B0B0C] border border-[#29292B] text-[10px] font-sans font-medium text-[#A8A8A5] uppercase tracking-wider">
-                  <Gamepad2 className="w-3.5 h-3.5 text-[#A78BFA]" />
-                  <span>TOURNAMENTS</span>
+                  <TrendingUp className="w-3.5 h-3.5 text-[#A78BFA]" />
+                  <span>LIVE PRICES</span>
                 </div>
               </div>
             </div>
@@ -560,62 +541,148 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
             {/* Title & Tagline */}
             <div className="space-y-1.5 relative z-10 mt-5">
               <h3 className="text-2xl sm:text-3xl font-sans font-bold text-white uppercase tracking-tight leading-none group-hover:translate-x-1 transition-transform">
-                GAMES
+                CRYPTO MARKETS
               </h3>
               <p className="text-sm sm:text-base font-sans font-medium text-[#C8C8C5] tracking-wide">
-                Because Discord isn't just for alpha.
+                Live prices, 24h ranges & market leaders.
               </p>
               <p className="text-xs font-sans text-[#888885] leading-relaxed">
-                Weekly poker series, esports brackets, and direct crypto prize pool distributions.
+                Real-time spot prices, 24-hour low/high spread bars, volume, and market cap across top cryptocurrencies.
               </p>
             </div>
 
-            {/* Dynamic Interactive Micro-Widget */}
+            {/* Dynamic Live Crypto Market Micro-Widget */}
             <div className="bg-[#0B0B0C] border border-[#1F1F24] rounded-xl p-3.5 my-4 space-y-2.5 relative z-10 group-hover:border-[#8B5CF6]/30 transition-colors">
               <div className="flex items-center justify-between text-[11px] font-mono border-b border-[#1A1A1F] pb-2">
                 <span className="text-white font-semibold flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-[#F59E0B]" />
-                  Alpha Poker Invitational #24
+                  <Activity className="w-3.5 h-3.5 text-[#A78BFA]" />
+                  Top Spot Markets (USD)
                 </span>
-                <span className="text-[10px] text-[#A78BFA] bg-[#8B5CF6]/15 px-1.5 py-0.5 rounded border border-[#8B5CF6]/25 font-bold">
-                  2.5 ETH PRIZE
+                <span className="text-[10px] text-[#34D399] flex items-center gap-1 font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  {cryptoMarkets.isLoading ? 'LOADING...' : 'LIVE 24H'}
                 </span>
               </div>
 
-              {/* Mini Podium Ranking */}
-              <div className="space-y-1.5 text-[10px] font-mono">
-                <div className="flex items-center justify-between bg-[#141416] px-2.5 py-1.5 rounded border border-[#222226]">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[#F59E0B] font-bold">🥇 1st</span>
-                    <span className="text-white font-semibold">Ironlady</span>
-                  </div>
-                  <span className="text-[#A8A8A5]">480 PTS • 3x Trophy</span>
-                </div>
-                <div className="flex items-center justify-between bg-[#141416] px-2.5 py-1.5 rounded border border-[#222226]">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[#A8A8A5] font-bold">🥈 2nd</span>
-                    <span className="text-white font-semibold">rtcj14</span>
-                  </div>
-                  <span className="text-[#A8A8A5]">415 PTS • 2x Trophy</span>
-                </div>
-              </div>
+              {cryptoMarkets.coins.length > 0 ? (
+                <div className="space-y-2 text-[10px] font-mono">
+                  {cryptoMarkets.coins
+                    .filter((c) => !['USDT', 'USDC', 'FDUSD', 'DAI'].includes(c.symbol))
+                    .slice(0, 3)
+                    .map((coin) => {
+                      const isPos = coin.priceChangePercentage24h >= 0;
+                      const range = coin.high24h - coin.low24h;
+                      const rawPct =
+                        range > 0
+                          ? ((coin.currentPrice - coin.low24h) / range) * 100
+                          : 50;
+                      const markerPct = Math.min(Math.max(rawPct, 4), 96);
 
-              {/* Seats Status */}
-              <div className="flex items-center justify-between pt-1 text-[10px] font-mono">
+                      return (
+                        <div
+                          key={coin.id}
+                          className="bg-[#141416] p-2.5 rounded-lg border border-[#222226] space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {coin.image && (
+                                <img
+                                  src={coin.image}
+                                  alt={coin.symbol}
+                                  className="w-4 h-4 rounded-full object-cover shrink-0"
+                                />
+                              )}
+                              <span className="text-white font-bold text-xs">
+                                {coin.symbol}
+                              </span>
+                              <span className="text-[#888885] truncate">
+                                {coin.name}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                              <span className="text-white font-bold text-xs">
+                                {formatSpotPrice(coin.currentPrice)}
+                              </span>
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
+                                  isPos
+                                    ? 'bg-[#10B981]/15 text-[#34D399]'
+                                    : 'bg-[#EF4444]/15 text-[#F87171]'
+                                }`}
+                              >
+                                {isPos ? '+' : ''}
+                                {coin.priceChangePercentage24h.toFixed(2)}%
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* 24h Low - High Range Bar */}
+                          <div className="flex items-center gap-2 text-[9px] text-[#888885] tabular-nums">
+                            <span className="shrink-0">L {formatSpotPrice(coin.low24h)}</span>
+                            <svg viewBox="0 0 100 8" className="flex-1 h-2 overflow-visible">
+                              <defs>
+                                <linearGradient id={`cardRange-${coin.id}`} x1="0" y1="0" x2="1" y2="0">
+                                  <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.8" />
+                                  <stop offset="100%" stopColor="#34D399" stopOpacity="1" />
+                                </linearGradient>
+                              </defs>
+                              <rect x="0" y="2" width="100" height="4" rx="2" fill="#242429" />
+                              <rect
+                                x="0"
+                                y="2"
+                                width={markerPct.toFixed(1)}
+                                height="4"
+                                rx="2"
+                                fill={`url(#cardRange-${coin.id})`}
+                              />
+                              <circle
+                                cx={markerPct.toFixed(1)}
+                                cy="4"
+                                r="3.2"
+                                fill="#FFFFFF"
+                                stroke="#8B5CF6"
+                                strokeWidth="1.2"
+                              />
+                            </svg>
+                            <span className="shrink-0">H {formatSpotPrice(coin.high24h)}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              ) : (
+                <div className="bg-[#141416] p-3 rounded-lg border border-[#222226] text-[10px] font-mono text-[#888885]">
+                  {cryptoMarkets.error
+                    ? 'Unable to reach market feed right now. Open to retry.'
+                    : 'Fetching top cryptocurrency prices & 24h ranges...'}
+                </div>
+              )}
+
+              {/* Global Market Cap & 24h Volume Strip */}
+              <div className="flex items-center justify-between pt-1 text-[10px] font-mono tabular-nums">
                 <span className="text-[#888885]">
-                  48 / 64 Seats Filled • Free For Members
+                  MCAP:{' '}
+                  <strong className="text-white">
+                    {cryptoMarkets.globalStats
+                      ? formatUsdCompact(cryptoMarkets.globalStats.totalMarketCapUsd)
+                      : '—'}
+                  </strong>
                 </span>
                 <span className="text-[#A78BFA] font-bold">
-                  SUNDAY 8 PM UTC
+                  24H VOL:{' '}
+                  {cryptoMarkets.globalStats
+                    ? formatUsdCompact(cryptoMarkets.globalStats.totalVolume24hUsd)
+                    : '—'}
                 </span>
               </div>
             </div>
 
             {/* Bottom Status Line */}
             <div className="pt-3 border-t border-[#222225] flex items-center justify-between relative z-10 text-[11px] font-sans font-medium text-[#777775]">
-              <span>ALPHA NETWORK ACCESS</span>
+              <span>TOP 12 CURRENCIES • 24H TELEMETRY</span>
               <span className="group-hover:text-white transition-colors flex items-center gap-1 font-mono">
-                EXPLORE TOURNAMENTS <ArrowUpRight className="w-3 h-3 text-[#8B5CF6]" />
+                VIEW MARKET BOARD <ArrowUpRight className="w-3 h-3 text-[#8B5CF6]" />
               </span>
             </div>
           </div>
@@ -706,7 +773,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                         <img
                           src={win.screenshotUrl}
                           alt={win.project}
-                          className="w-full h-[420px] sm:h-[520px] object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                          className="w-full h-[300px] sm:h-[520px] object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                           referrerPolicy="no-referrer"
                           loading="lazy"
                         />
@@ -716,9 +783,36 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                 </div>
               </div>
 
+              {/* Mobile Navigation Controls (< sm) */}
+              {COMMUNITY_WINS_DATA.length > 1 && (
+                <div className="flex sm:hidden items-center justify-between gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={handlePrevWinSlide}
+                    aria-label="Previous slide"
+                    className="min-h-[44px] px-4 rounded-xl bg-[#141416] active:bg-[#1E1E24] border border-[#2B2D31] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>PREV</span>
+                  </button>
+                  <span className="text-xs font-mono text-[#888885]">
+                    {winSlideIndex + 1} / {COMMUNITY_WINS_DATA.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleNextWinSlide}
+                    aria-label="Next slide"
+                    className="min-h-[44px] px-4 rounded-xl bg-[#141416] active:bg-[#1E1E24] border border-[#2B2D31] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>NEXT</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
               {/* Bottom Dot / Active Pill Indicators (Single-Row Windowed) */}
               {COMMUNITY_WINS_DATA.length > 1 && (
-                <div className="mt-5 flex items-center justify-center gap-2">
+                <div className="hidden sm:flex mt-5 items-center justify-center gap-2">
                   {(() => {
                     const total = COMMUNITY_WINS_DATA.length;
                     const maxVisible = 9;
@@ -791,11 +885,11 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
             </div>
 
             {/* Lightbox Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.max(0.8, z - 0.2))}
-                className="p-1.5 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-[#949BA4] hover:text-white transition-colors cursor-pointer"
+                className="min-w-[40px] min-h-[40px] p-2 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-[#949BA4] hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -803,7 +897,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel(1)}
-                className="p-1.5 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-xs font-mono text-[#949BA4] hover:text-white transition-colors flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-2.5 py-2 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-xs font-mono text-[#949BA4] hover:text-white transition-colors flex items-center gap-1 cursor-pointer"
                 title="Reset Zoom"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -812,19 +906,19 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
               <button
                 type="button"
                 onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.2))}
-                className="p-1.5 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-[#949BA4] hover:text-white transition-colors cursor-pointer"
+                className="min-w-[40px] min-h-[40px] p-2 rounded bg-[#1E1F22] hover:bg-[#2B2D31] border border-[#2B2D31] text-[#949BA4] hover:text-white transition-colors cursor-pointer flex items-center justify-center"
                 title="Zoom In"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
-              <div className="h-4 w-[1px] bg-[#2B2D31] mx-1" />
+              <div className="h-4 w-[1px] bg-[#2B2D31] mx-0.5 sm:mx-1" />
               <button
                 type="button"
                 onClick={() => {
                   setActiveScreenshotWin(null);
                   setZoomLevel(1);
                 }}
-                className="p-1.5 rounded bg-[#222226] hover:bg-[#D71920] border border-[#2B2D31] hover:border-[#D71920] text-white transition-colors cursor-pointer"
+                className="min-w-[40px] min-h-[40px] p-2 rounded bg-[#222226] hover:bg-[#D71920] border border-[#2B2D31] hover:border-[#D71920] text-white transition-colors cursor-pointer flex items-center justify-center"
                 title="Close (Esc)"
               >
                 <X className="w-5 h-5" />
@@ -834,14 +928,14 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
 
           {/* Image View Area */}
           <div
-            className="relative w-full max-w-6xl flex-1 my-4 flex items-center justify-center overflow-auto scrollbar-none"
+            className="relative w-full max-w-6xl flex-1 my-3 sm:my-4 flex items-center justify-center overflow-auto scrollbar-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Previous Button */}
             <button
               type="button"
               onClick={handlePrevScreenshot}
-              className="absolute left-2 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-white transition-all hover:scale-110 shadow-lg cursor-pointer"
+              className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-white transition-all hover:scale-110 shadow-lg cursor-pointer"
               title="Previous Screenshot"
             >
               <ChevronLeft className="w-6 h-6" />
@@ -850,12 +944,12 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
             {/* The Screenshot Image */}
             <div
               style={{ transform: `scale(${zoomLevel})` }}
-              className="transition-transform duration-200 ease-out max-h-full max-w-full flex items-center justify-center p-2"
+              className="transition-transform duration-200 ease-out max-h-full max-w-full flex items-center justify-center p-1 sm:p-2"
             >
               <img
                 src={activeScreenshotWin.screenshotUrl}
                 alt={activeScreenshotWin.project}
-                className="max-h-[80vh] w-auto max-w-full rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-[#2B2D31]"
+                className="max-h-[72vh] sm:max-h-[80vh] w-auto max-w-full rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-[#2B2D31]"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -864,10 +958,33 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
             <button
               type="button"
               onClick={handleNextScreenshot}
-              className="absolute right-2 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-white transition-all hover:scale-110 shadow-lg cursor-pointer"
+              className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/70 hover:bg-black/90 border border-white/20 text-white transition-all hover:scale-110 shadow-lg cursor-pointer"
               title="Next Screenshot"
             >
               <ChevronRight className="w-6 h-6" />
+            </button>
+          </div>
+
+          {/* Mobile Lightbox Bottom Navigation */}
+          <div
+            className="flex sm:hidden w-full max-w-md items-center justify-between gap-3 pt-2 border-t border-[#2B2D31]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={handlePrevScreenshot}
+              className="min-h-[44px] flex-1 rounded-xl bg-[#1E1F22] active:bg-[#2B2D31] border border-[#2B2D31] text-white text-xs font-mono flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+              <span>PREVIOUS</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleNextScreenshot}
+              className="min-h-[44px] flex-1 rounded-xl bg-[#1E1F22] active:bg-[#2B2D31] border border-[#2B2D31] text-white text-xs font-mono flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <span>NEXT</span>
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>

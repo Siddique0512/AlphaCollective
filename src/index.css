@@ -13,10 +13,12 @@
     scroll-behavior: smooth;
     background-color: #09090B;
     color: #F4F3EF;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     font-synthesis: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -26,6 +28,10 @@
     letter-spacing: 0.015em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button, a, input, textarea, select {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, .font-display {

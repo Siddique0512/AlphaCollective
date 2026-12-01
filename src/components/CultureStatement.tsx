@@ -56,7 +56,7 @@ export const CultureStatement: React.FC = () => {
       ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="bg-[#0B0B0C] text-[#F5F5F3] py-28 sm:py-44 border-b border-[#29292B] relative overflow-hidden select-none"
+      className="bg-[#0B0B0C] text-[#F5F5F3] py-16 sm:py-44 border-b border-[#29292B] relative overflow-hidden select-none"
     >
       {/* Dynamic Cursor Light Spotlight Beam */}
       <motion.div
@@ -65,7 +65,7 @@ export const CultureStatement: React.FC = () => {
           y: smoothY,
           background: 'radial-gradient(circle, rgba(168,168,165,0.12) 0%, transparent 70%)',
         }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] rounded-full pointer-events-none opacity-40 blur-[90px]"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[650px] h-[360px] sm:h-[650px] rounded-full pointer-events-none opacity-40 blur-[90px]"
       />
 
       {/* Kinetic Floating Greek Alpha "α" Watermark with 3D Tilt */}
@@ -74,7 +74,7 @@ export const CultureStatement: React.FC = () => {
           rotate: alphaRotate,
           y: alphaY,
         }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-sans font-black text-[280px] sm:text-[420px] text-white/[0.018] pointer-events-none select-none leading-none z-0 transition-transform duration-300"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-sans font-black text-[180px] sm:text-[420px] text-white/[0.018] pointer-events-none select-none leading-none z-0 transition-transform duration-300"
       >
         α
       </motion.div>
@@ -129,15 +129,15 @@ export const CultureStatement: React.FC = () => {
               }}
               className="relative py-2 sm:py-3 select-none"
             >
-              <div className="relative z-10 flex items-center justify-center gap-2 sm:gap-4 md:gap-6 flex-nowrap whitespace-nowrap">
+              <div className="relative z-10 flex items-center justify-center gap-1.5 sm:gap-4 md:gap-6 flex-nowrap whitespace-nowrap">
                 {/* Left Word */}
-                <span className="text-[clamp(1.5rem,5.2vw,4.5rem)] leading-none text-[#F5F5F3]">
+                <span className="text-[clamp(1.25rem,5.4vw,4.5rem)] leading-none text-[#F5F5F3]">
                   {stmt.left}
                 </span>
 
                 {/* Operator Chevron */}
                 <span
-                  className={`text-[clamp(1.5rem,5.2vw,4.5rem)] font-light leading-none inline-block drop-shadow-sm ${
+                  className={`text-[clamp(1.25rem,5.4vw,4.5rem)] font-light leading-none inline-block drop-shadow-sm ${
                     stmt.id === 'real' ? 'text-[#D71920]' : 'text-[#A8A8A5]'
                   }`}
                 >
@@ -145,7 +145,7 @@ export const CultureStatement: React.FC = () => {
                 </span>
 
                 {/* Right Word */}
-                <span className="text-[clamp(1.5rem,5.2vw,4.5rem)] leading-none text-[#A8A8A5]">
+                <span className="text-[clamp(1.25rem,5.4vw,4.5rem)] leading-none text-[#A8A8A5]">
                   {stmt.right}
                 </span>
               </div>

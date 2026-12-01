@@ -1,6 +1,5 @@
 export type NavigationTab =
   | 'home'
-  | 'airdrop'
   | 'community'
   | 'team'
   | 'faq';
@@ -22,12 +21,6 @@ export interface TeamMember {
   discordLink?: string;
 }
 
-export interface CollabProposalData {
-  projectName: string;
-  projectLink?: string;
-  contactDiscordOrX: string;
-  summary?: string;
-}
 
 export interface FaqItem {
   id: string;

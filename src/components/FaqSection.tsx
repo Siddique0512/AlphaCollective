@@ -10,11 +10,11 @@ export const FaqSection: React.FC = () => {
   };
 
   return (
-    <section id="faq-section" className="bg-[#09090B] text-[#F4F3EF] py-24 sm:py-32 border-b border-white/[0.07] relative select-none">
+    <section id="faq-section" className="bg-[#09090B] text-[#F4F3EF] py-16 sm:py-32 border-b border-white/[0.07] relative select-none">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Header */}
-        <div className="text-center mb-14 sm:mb-16">
+        <div className="text-center mb-10 sm:mb-16">
           <div className="flex items-center justify-center gap-2 text-xs font-sans text-[#9A9891] mb-3">
             <span>06. Clarifications</span>
             <span aria-hidden="true">·</span>
@@ -36,9 +36,9 @@ export const FaqSection: React.FC = () => {
               <div key={faq.id} className="transition-colors">
                 <button
                   onClick={() => toggle(idx)}
-                  className="w-full py-5 sm:py-6 text-left flex items-center justify-between gap-4 cursor-pointer group"
+                  className="w-full min-h-[48px] py-4 sm:py-6 text-left flex items-center justify-between gap-4 cursor-pointer group"
                 >
-                  <span className="font-sans font-medium text-base sm:text-lg text-[#F4F3EF] group-hover:text-white transition-colors">
+                  <span className="font-sans font-medium text-[15px] sm:text-lg text-[#F4F3EF] group-hover:text-white transition-colors leading-snug">
                     {faq.question}
                   </span>
                   <ChevronDown
@@ -49,7 +49,7 @@ export const FaqSection: React.FC = () => {
                 </button>
 
                 {isOpen && (
-                  <div className="pb-6 text-sm font-sans text-[#9A9891] leading-relaxed pr-8">
+                  <div className="pb-5 sm:pb-6 text-sm font-sans text-[#9A9891] leading-relaxed pr-2 sm:pr-8">
                     {faq.answer}
                   </div>
                 )}

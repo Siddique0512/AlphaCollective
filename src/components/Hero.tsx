@@ -36,17 +36,17 @@ export const Hero: React.FC<HeroProps> = () => {
       id="hero-section"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative bg-carbon-hero text-[#F5F5F3] pt-14 pb-20 sm:pt-20 sm:pb-28 overflow-hidden text-center select-none"
+      className="relative bg-carbon-hero text-[#F5F5F3] pt-10 pb-14 sm:pt-20 sm:pb-28 overflow-hidden text-center select-none"
     >
       {/* Dynamic Cursor-Following Silver Radial Ambient Core */}
       <motion.div
         style={{ x: glowX, y: glowY }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[550px] sm:w-[850px] h-[350px] sm:h-[550px] bg-[radial-gradient(ellipse_at_center,rgba(168,168,165,0.11)_0%,rgba(11,11,12,0)_70%)] pointer-events-none -z-0"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[850px] h-[280px] sm:h-[550px] bg-[radial-gradient(ellipse_at_center,rgba(168,168,165,0.11)_0%,rgba(11,11,12,0)_70%)] pointer-events-none -z-0"
       />
       
       {/* Concentric Subtle Orbit Rings */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] rounded-full border border-white/[0.03] pointer-events-none -z-0 animate-[spin_90s_linear_infinite]" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[900px] rounded-full border border-dashed border-white/[0.018] pointer-events-none -z-0 animate-[spin_120s_linear_infinite_reverse]" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[650px] h-[340px] sm:h-[650px] rounded-full border border-white/[0.03] pointer-events-none -z-0 animate-[spin_90s_linear_infinite]" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] sm:w-[900px] h-[520px] sm:h-[900px] rounded-full border border-dashed border-white/[0.018] pointer-events-none -z-0 animate-[spin_120s_linear_infinite_reverse]" />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col items-center">
         
@@ -60,7 +60,7 @@ export const Hero: React.FC<HeroProps> = () => {
             rotateY,
             transformPerspective: 900,
           }}
-          className="mb-8 cursor-grab active:cursor-grabbing"
+          className="mb-6 sm:mb-8 cursor-grab active:cursor-grabbing"
         >
           <AlphaShieldLogo variant="icon" size="xl" />
         </motion.div>
@@ -72,10 +72,10 @@ export const Hero: React.FC<HeroProps> = () => {
           transition={{ duration: 0.6, delay: 0.15 }}
           className="w-full flex flex-col items-center justify-center font-sans tracking-wide uppercase"
         >
-          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-bold leading-[0.95] text-[#F5F5F3] select-none">
+          <h1 className="text-[2.75rem] sm:text-7xl md:text-8xl lg:text-9xl font-bold leading-[0.95] text-[#F5F5F3] select-none">
             ALPHA
           </h1>
-          <h1 className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-light leading-[0.95] text-[#A8A8A5] select-none mt-1 sm:mt-2">
+          <h1 className="text-[2.75rem] sm:text-7xl md:text-8xl lg:text-9xl font-light leading-[0.95] text-[#A8A8A5] select-none mt-1 sm:mt-2">
             COLLECTIVE
           </h1>
         </motion.div>
@@ -85,9 +85,9 @@ export const Hero: React.FC<HeroProps> = () => {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.25 }}
-          className="max-w-2xl mx-auto mt-8 sm:mt-10 mb-4 px-4"
+          className="max-w-2xl mx-auto mt-6 sm:mt-10 mb-2 sm:mb-4 px-2 sm:px-4"
         >
-          <p className="text-base sm:text-xl md:text-2xl font-sans font-medium sm:font-semibold tracking-normal text-[#F5F5F3] uppercase leading-snug">
+          <p className="text-sm sm:text-xl md:text-2xl font-sans font-medium sm:font-semibold tracking-normal text-[#F5F5F3] uppercase leading-snug">
             COME FOR THE ALPHA. <span className="text-[#A8A8A5] font-normal">STAY FOR THE PEOPLE.</span>
           </p>
         </motion.div>

@@ -3,44 +3,31 @@ import {
   X,
   Ticket,
   TrendingUp,
-  Gamepad2,
-  CheckCircle2,
-  ShieldCheck,
   Sparkles,
-  Trophy,
   ExternalLink,
   RotateCcw,
   Radio,
   Clock,
-  Users,
   Gift,
-  Flame,
-  Layers,
   RefreshCw,
-  Send,
-  Zap,
-  Tag,
-  Check,
   Info,
 } from 'lucide-react';
 import {
   useTesseraRaffles,
-  TesseraRaffle,
 } from '../hooks/useTesseraRaffles';
 import {
-  useDiscordAirdrops,
-  DiscordAirdropItem,
-} from '../hooks/useDiscordAirdrops';
+  useDiscordDailyMints,
+} from '../hooks/useDiscordDailyMints';
 import {
-  useDiscordTrends,
-  TrendSignalItem,
-} from '../hooks/useDiscordTrends';
-import {
-  dispatchAirdropSignalDirect,
-  dispatchTrendSignalDirect,
-} from '../services/discordWebhook';
+  useCryptoMarkets,
+  CryptoMarketCoin,
+} from '../hooks/useCryptoMarkets';
 
-export type PillarType = 'raffles' | 'airdrops' | 'trends' | 'games';
+export type PillarType =
+  | 'raffles'
+  | 'daily-mints'
+  | 'trends'
+  | 'markets';
 
 interface PillarDetailModalProps {
   pillar: PillarType | null;
@@ -72,64 +59,6 @@ function formatCountdown(endAtIso: string, nowMs: number): string {
   return `${minutes}m ${seconds}s left`;
 }
 
-export const TREND_SIGNALS = [
-  {
-    id: 'trend-cloud-quest',
-    title: 'Cloud Quest Pass',
-    category: 'SURGE',
-    badge: '▲ +403% SURGE',
-    badgeColor: 'bg-[#10B981]/20 text-[#34D399]',
-    detail: 'Floor $4.37 ➔ $22.01 • Called by @NFTGuro',
-    floorBefore: '$4.37',
-    floorAfter: '$22.01',
-    gain: '+403% (+$17.64 / pass)',
-    calledBy: '@NFTGuro',
-    chain: 'Ethereum',
-    type: 'surges',
-  },
-  {
-    id: 'trend-monkeyhood',
-    title: 'MonkeyHood Free Mint',
-    category: 'MINT',
-    badge: 'LIQUID OFFERS',
-    badgeColor: 'bg-[#38BDF8]/20 text-[#38BDF8]',
-    detail: 'Free Mint (0.00 ETH) ➔ $21.15 Top Bid • Verified OpenSea',
-    floorBefore: '0.00 ETH',
-    floorAfter: '0.0156 WETH ($21.15)',
-    gain: 'Pure Profit Free Mint',
-    calledBy: 'Alpha Collective Core',
-    chain: 'Ethereum',
-    type: 'mints',
-  },
-  {
-    id: 'trend-shinka',
-    title: 'Shinka NFT Allocation',
-    category: 'ALLOCATION',
-    badge: '10 GTD ALLOCATED',
-    badgeColor: 'bg-[#A855F7]/20 text-[#C084FC]',
-    detail: 'Mint $4.50 ➔ Secondary Floor $12.00 (+166%)',
-    floorBefore: '$4.50',
-    floorAfter: '$12.00',
-    gain: '+166% Gain',
-    calledBy: 'Alpha Collective Whitelist Desk',
-    chain: 'EVM / Polygon',
-    type: 'surges',
-  },
-  {
-    id: 'trend-monad-whales',
-    title: 'Smart Money Wallet Cluster',
-    category: 'WHALE INFLOW',
-    badge: 'ACCUMULATION',
-    badgeColor: 'bg-[#F59E0B]/20 text-[#F59E0B]',
-    detail: 'Net Inflow: +84.2 ETH into early Monad testnet mints',
-    floorBefore: 'Early Discovery',
-    floorAfter: 'Active Inflow',
-    gain: 'High Conviction (+84.2 ETH)',
-    calledBy: 'On-Chain Forensics Desk',
-    chain: 'Monad EVM',
-    type: 'whales',
-  },
-];
 
 export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
   pillar,
@@ -148,105 +77,33 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
   const [raffleTab, setRaffleTab] = useState<'active' | 'ended'>('active');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // 2. AIRDROPS STATE (Discord Channel Sync)
+  // 2. DAILY MINTS STATE (Discord #daily-mints Daily Sequential Sync)
   const {
-    airdrops,
-    channel: discordChannel,
-    liveConnected: isDiscordLive,
-    isSyncing: isAirdropsSyncing,
-    syncedAt: airdropsSyncedAt,
-    syncChannel,
-  } = useDiscordAirdrops();
+    mints: dailyMints,
+    channel: dailyMintsChannel,
+    liveConnected: isDailyMintsLive,
+    botConfigured: isDailyMintsBotConfigured,
+    dailyBatchDate,
+    isSyncing: isDailyMintsSyncing,
+    syncedAt: dailyMintsSyncedAt,
+    syncMints,
+  } = useDiscordDailyMints();
 
-  const [airdropFilter, setAirdropFilter] = useState<
-    'ALL' | 'FREE' | 'CONFIRMED' | 'L1' | 'DEFI' | 'DEPIN'
-  >('ALL');
+  const [mintFilter, setMintFilter] = useState<'ALL' | 'FREE' | 'WL' | 'TODAY'>('ALL');
   const [customChannelInput, setCustomChannelInput] = useState('');
   const [showChannelConfig, setShowChannelConfig] = useState(false);
 
-  // 3. TRENDS STATE (Discord UGC Webhook Sync)
+  // 3. CRYPTO MARKETS STATE
   const {
-    trends: discordTrends,
-    channel: discordTrendsChannel,
-    isSyncing: isTrendsSyncing,
-    syncTrends,
-  } = useDiscordTrends();
-
-  const [trendsFilter, setTrendsFilter] = useState<'all' | 'mints' | 'surges' | 'whales'>('all');
-
-  // DISCORD BROADCASTING STATES
-  const [broadcastingTrendId, setBroadcastingTrendId] = useState<string | null>(null);
-  const [broadcastedTrends, setBroadcastedTrends] = useState<Record<string, boolean>>({});
-  const [broadcastingAirdropId, setBroadcastingAirdropId] = useState<string | null>(null);
-  const [broadcastedAirdrops, setBroadcastedAirdrops] = useState<Record<string, boolean>>({});
-  const [broadcastNotice, setBroadcastNotice] = useState<string | null>(null);
-
-  const handleBroadcastTrend = async (signal: any) => {
-    setBroadcastingTrendId(signal.id);
-    let success = false;
-    try {
-      const res = await fetch('/api/discord/trends/broadcast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(signal),
-      });
-      if (res.ok) {
-        success = true;
-      }
-    } catch {
-      // Endpoint unavailable on Vercel static deployment
-    }
-
-    // Direct fallback
-    if (!success) {
-      const direct = await dispatchTrendSignalDirect(signal);
-      success = direct.ok;
-    }
-
-    if (success) {
-      setBroadcastedTrends((prev) => ({ ...prev, [signal.id]: true }));
-      setBroadcastNotice(`Signal "${signal.title}" sent to Discord #trends channel!`);
-      syncTrends();
-      setTimeout(() => {
-        setBroadcastNotice(null);
-        setBroadcastedTrends((prev) => ({ ...prev, [signal.id]: false }));
-      }, 4000);
-    }
-    setBroadcastingTrendId(null);
-  };
-
-  const handleBroadcastAirdrop = async (item: DiscordAirdropItem) => {
-    setBroadcastingAirdropId(item.id);
-    let success = false;
-    try {
-      const res = await fetch('/api/discord/airdrops/broadcast', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(item),
-      });
-      if (res.ok) {
-        success = true;
-      }
-    } catch {
-      // Endpoint unavailable on Vercel static deployment
-    }
-
-    // Direct fallback
-    if (!success) {
-      const direct = await dispatchAirdropSignalDirect(item);
-      success = direct.ok;
-    }
-
-    if (success) {
-      setBroadcastedAirdrops((prev) => ({ ...prev, [item.id]: true }));
-      setBroadcastNotice(`Signal "${item.projectName}" sent to Discord #airdrop-alpha!`);
-      setTimeout(() => {
-        setBroadcastNotice(null);
-        setBroadcastedAirdrops((prev) => ({ ...prev, [item.id]: false }));
-      }, 4000);
-    }
-    setBroadcastingAirdropId(null);
-  };
+    coins: marketCoins,
+    globalStats: marketGlobalStats,
+    isLoading: isMarketsLoading,
+    isRefreshing: isMarketsRefreshing,
+    error: marketsError,
+    syncedAt: marketsSyncedAt,
+    refresh: refreshMarkets,
+  } = useCryptoMarkets(12);
+  const [marketSort, setMarketSort] = useState<'rank' | 'gainers' | 'losers' | 'volume'>('rank');
 
   // Live 1-second ticker for active raffle countdowns
   useEffect(() => {
@@ -271,58 +128,141 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
   const handleCustomChannelSync = (e: React.FormEvent) => {
     e.preventDefault();
     if (customChannelInput.trim()) {
-      syncChannel(customChannelInput.trim());
+      syncMints(true, customChannelInput.trim());
       setShowChannelConfig(false);
     }
   };
+
+  const sortedMarketCoins = useMemo(() => {
+    const list = [...marketCoins];
+    if (marketSort === 'gainers') {
+      return list.sort((a, b) => b.priceChangePercentage24h - a.priceChangePercentage24h);
+    }
+    if (marketSort === 'losers') {
+      return list.sort((a, b) => a.priceChangePercentage24h - b.priceChangePercentage24h);
+    }
+    if (marketSort === 'volume') {
+      return list.sort((a, b) => b.volume24h - a.volume24h);
+    }
+    return list.sort((a, b) => a.rank - b.rank);
+  }, [marketCoins, marketSort]);
+
+  const topGainerCoin = useMemo(() => {
+    if (marketCoins.length === 0) return null;
+    return [...marketCoins].sort(
+      (a, b) => b.priceChangePercentage24h - a.priceChangePercentage24h
+    )[0];
+  }, [marketCoins]);
 
   if (!pillar) return null;
 
   const displayedRaffles = raffleTab === 'active' ? activeRaffles : endedRaffles;
 
-  const filteredAirdrops = airdrops.filter((item) => {
-    if (airdropFilter === 'ALL') return true;
-    if (airdropFilter === 'FREE') return item.cost.toLowerCase().includes('free');
-    if (airdropFilter === 'CONFIRMED')
-      return item.status.toLowerCase().includes('confirmed');
-    if (airdropFilter === 'L1')
-      return item.category === 'L1' || item.category === 'Infrastructure';
-    if (airdropFilter === 'DEFI') return item.category === 'DeFi';
-    if (airdropFilter === 'DEPIN') return item.category === 'DePIN';
+  const sortedDailyMints = [...dailyMints].sort((a, b) => a.sequence - b.sequence);
+  const filteredDailyMints = sortedDailyMints.filter((item) => {
+    if (mintFilter === 'ALL') return true;
+    if (mintFilter === 'FREE') {
+      return (
+        item.status === 'FREE MINT' ||
+        item.mintPrice.toLowerCase().includes('free')
+      );
+    }
+    if (mintFilter === 'WL') {
+      return item.status === 'WL / AL' || item.notes.toLowerCase().includes('wl');
+    }
+    if (mintFilter === 'TODAY') {
+      return item.postedAt?.slice(0, 10) === dailyBatchDate || item.status === 'TODAY';
+    }
     return true;
   });
+
+  const isSafeExternalUrl = (url?: string): boolean => {
+    if (!url) return false;
+    return url.startsWith('https://') || url.startsWith('http://');
+  };
+
+  const formatModalUsdCompact = (num: number): string => {
+    if (!Number.isFinite(num) || num <= 0) return '—';
+    if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
+    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
+    if (num >= 1e6) return `$${(num / 1e6).toFixed(1)}M`;
+    return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  };
+
+  const formatModalSpotPrice = (price: number): string => {
+    if (!Number.isFinite(price)) return '$0.00';
+    if (price >= 1000) {
+      return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    if (price >= 1) {
+      return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    return `$${price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+  };
+
+  const formatSupplyCompact = (supply: number, symbol: string): string => {
+    if (!Number.isFinite(supply) || supply <= 0) return '—';
+    if (supply >= 1e9) return `${(supply / 1e9).toFixed(2)}B ${symbol}`;
+    if (supply >= 1e6) return `${(supply / 1e6).toFixed(1)}M ${symbol}`;
+    if (supply >= 1e3) return `${(supply / 1e3).toFixed(1)}K ${symbol}`;
+    return `${supply.toFixed(0)} ${symbol}`;
+  };
+
+  const renderCoinSparkline = (coin: CryptoMarketCoin) => {
+    const pts = coin.sparkline7d;
+    if (!pts || pts.length < 2) return null;
+    const min = Math.min(...pts);
+    const max = Math.max(...pts);
+    const span = max - min || 1;
+    const width = 96;
+    const height = 28;
+    const coords = pts.map((v, i) => {
+      const x = (i / (pts.length - 1)) * width;
+      const y = height - ((v - min) / span) * (height - 4) - 2;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const stroke = coin.priceChangePercentage24h >= 0 ? '#34D399' : '#F87171';
+    return (
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-20 sm:w-24 h-7 overflow-visible shrink-0">
+        <polyline
+          fill="none"
+          stroke={stroke}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={coords.join(' ')}
+        />
+      </svg>
+    );
+  };
 
   return (
     <div
       id="pillar-detail-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
         className={`relative w-full ${
-          pillar === 'raffles' || pillar === 'airdrops' ? 'max-w-3xl' : 'max-w-2xl'
-        } max-h-[90vh] overflow-y-auto rounded-2xl bg-[#141416] border border-[#2B2D31] text-[#F5F5F3] shadow-[0_25px_70px_rgba(0,0,0,0.9)] p-5 sm:p-8`}
+          pillar === 'markets'
+            ? 'max-w-4xl'
+            : pillar === 'raffles' || pillar === 'daily-mints'
+            ? 'max-w-3xl'
+            : 'max-w-2xl'
+        } max-h-[92vh] sm:max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#141416] border border-[#2B2D31] text-[#F5F5F3] shadow-[0_25px_70px_rgba(0,0,0,0.9)] px-4 pt-4 pb-6 sm:p-8`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Mobile Drawer Drag Handle */}
+        <div className="sm:hidden w-10 h-1 bg-[#2E2E36] rounded-full mx-auto mb-3" />
+
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#2B2D31] text-[#A8A8A5] hover:text-white border border-[#2B2D31] transition-colors cursor-pointer z-20"
+          className="sticky sm:absolute top-2 right-0 sm:top-5 sm:right-5 float-right sm:float-none min-w-[44px] min-h-[44px] p-2.5 rounded-lg bg-[#1E1F22] hover:bg-[#2B2D31] text-[#A8A8A5] hover:text-white border border-[#2B2D31] transition-colors cursor-pointer flex items-center justify-center z-20"
           aria-label="Close modal"
         >
           <X className="w-5 h-5" />
         </button>
-
-        {/* Live Discord Broadcast Toast Notice */}
-        {broadcastNotice && (
-          <div className="mb-4 p-3 rounded-xl bg-[#10B981]/15 border border-[#10B981]/30 text-white text-xs font-mono flex items-center justify-between gap-2 animate-in fade-in">
-            <span className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-[#10B981]" />
-              <strong className="text-[#34D399]">{broadcastNotice}</strong>
-            </span>
-            <span className="text-[10px] text-[#A8A8A5] font-mono">Webhook Dispatched</span>
-          </div>
-        )}
 
         {/* ============================================================== */}
         {/* PILLAR 1: RAFFLES (Tessera Discord Raffles)                    */}
@@ -390,11 +330,11 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
 
             {/* Filter Tabs: Active vs Recently Ended */}
             <div className="flex items-center justify-between border-b border-[#242428] pb-2 text-xs font-mono">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setRaffleTab('active')}
-                  className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-2 ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-2 ${
                     raffleTab === 'active'
                       ? 'bg-[#10B981] text-black font-bold shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                       : 'bg-[#1C1C21] text-[#A8A8A5] hover:text-white border border-[#2B2D31]'
@@ -406,7 +346,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setRaffleTab('ended')}
-                  className={`px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
                     raffleTab === 'ended'
                       ? 'bg-white text-black font-bold'
                       : 'bg-[#1C1C21] text-[#A8A8A5] hover:text-white border border-[#2B2D31]'
@@ -602,57 +542,62 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* PILLAR 2: AIRDROPS (Discord Channel Intel & Testnet Guides)   */}
+        {/* PILLAR 2: DAILY MINTS (Discord #daily-mints Sequenced Feed)    */}
         {/* ============================================================== */}
-        {pillar === 'airdrops' && (
+        {pillar === 'daily-mints' && (
           <div className="space-y-6">
             {/* Header info */}
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-[#3B82F6]/15 text-[#60A5FA] border border-[#3B82F6]/30 text-xs font-mono font-bold flex items-center gap-1.5">
                   <Gift className="w-3.5 h-3.5" />
-                  02 / AIRDROPS & TESTNET INTEL
+                  02 / DAILY MINTS
                 </span>
                 <span className="text-[11px] font-mono text-[#38BDF8] bg-[#0284C7]/10 px-2.5 py-0.5 rounded-full border border-[#0284C7]/25 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-ping" />
-                  FEED: {discordChannel.channelName}
+                  FEED: {dailyMintsChannel.channelName}
                 </span>
                 <span className="text-[10px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2 py-0.5 rounded-full border border-[#2B2D31]">
-                  LEAD: @{discordChannel.hunter}
+                  BATCH: {dailyBatchDate}
                 </span>
+                {isDailyMintsLive && (
+                  <span className="text-[10px] font-mono text-[#34D399] bg-[#10B981]/10 px-2 py-0.5 rounded-full border border-[#10B981]/25">
+                    SYNCED LIVE
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
-                    ON-CHAIN AIRDROP RADAR
+                    DAILY MINTS SEQUENCE
                   </h2>
                   <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
-                    Verified farming checklists, testnet step-by-step guides, faucet instructions, and early alpha calls directly from our Discord channel.
+                    Daily mint drops fetched from our Discord #daily-mints channel and ordered sequentially from #01 onward.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => syncChannel()}
-                    disabled={isAirdropsSyncing}
+                    onClick={() => syncMints(true)}
+                    disabled={isDailyMintsSyncing}
                     className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                    title="Synchronize fresh signals from Discord channel"
+                    title="Force refresh Daily Mints from Discord #daily-mints"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 text-[#38BDF8] ${
-                        isAirdropsSyncing ? 'animate-spin' : ''
+                        isDailyMintsSyncing ? 'animate-spin' : ''
                       }`}
                     />
-                    <span>{isAirdropsSyncing ? 'SYNCING...' : 'SYNC FEED'}</span>
+                    <span>{isDailyMintsSyncing ? 'SYNCING...' : 'SYNC NOW'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setShowChannelConfig(!showChannelConfig)}
                     className="p-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#A8A8A5] hover:text-white transition-colors cursor-pointer"
-                    title="Configure Discord Channel ID"
+                    title="Configure Discord #daily-mints Channel ID"
                   >
                     <Info className="w-4 h-4" />
                   </button>
@@ -668,22 +613,27 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               >
                 <div className="text-xs font-mono text-white font-semibold flex items-center gap-2">
                   <Radio className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>Discord Channel Sync Settings</span>
+                  <span>Daily Mints Channel Sync Settings</span>
                 </div>
                 <p className="text-[11px] font-sans text-[#888885]">
-                  Currently syncing from channel ID <strong className="text-white font-mono">{discordChannel.channelId}</strong> ({discordChannel.channelName}). To sync any specific channel, paste its ID below:
+                  Currently synced to channel ID{' '}
+                  <strong className="text-white font-mono">{dailyMintsChannel.channelId}</strong>{' '}
+                  ({dailyMintsChannel.channelName}).
+                  {dailyMintsSyncedAt && (
+                    <span> Last synced: {new Date(dailyMintsSyncedAt).toLocaleString()}.</span>
+                  )}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     value={customChannelInput}
                     onChange={(e) => setCustomChannelInput(e.target.value)}
-                    placeholder="Enter Discord Channel ID (e.g. 1535452231950667876)"
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-[#141416] border border-[#2B2D31] text-xs font-mono text-white placeholder:text-[#555558] focus:outline-none focus:border-[#38BDF8]"
+                    placeholder="Enter Discord Channel ID (e.g. 1510205687886647317)"
+                    className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-[#141416] border border-[#2B2D31] text-base sm:text-xs font-mono text-white placeholder:text-[#555558] focus:outline-none focus:border-[#38BDF8]"
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 rounded-lg bg-[#38BDF8] text-black font-mono text-xs font-bold hover:bg-[#0ea5e9] transition-colors cursor-pointer"
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#38BDF8] text-black font-mono text-xs font-bold hover:bg-[#0ea5e9] transition-colors cursor-pointer"
                   >
                     SYNC NOW
                   </button>
@@ -694,18 +644,16 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
             {/* Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
               {[
-                { id: 'ALL', label: `ALL SIGNALS (${airdrops.length})` },
-                { id: 'FREE', label: 'FREE / TESTNET' },
-                { id: 'CONFIRMED', label: 'CONFIRMED TGE' },
-                { id: 'L1', label: 'L1 & CHAINS' },
-                { id: 'DEFI', label: 'DEFI' },
-                { id: 'DEPIN', label: 'DEPIN & NODES' },
+                { id: 'ALL', label: `ALL IN SEQUENCE (${sortedDailyMints.length})` },
+                { id: 'FREE', label: 'FREE MINT' },
+                { id: 'WL', label: 'WL / AL' },
+                { id: 'TODAY', label: 'TODAY' },
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setAirdropFilter(tab.id as any)}
-                  className={`px-3 py-1 rounded-full border transition-colors cursor-pointer shrink-0 ${
-                    airdropFilter === tab.id
+                  onClick={() => setMintFilter(tab.id as any)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full border transition-colors cursor-pointer shrink-0 ${
+                    mintFilter === tab.id
                       ? 'bg-white text-black font-bold border-white'
                       : 'bg-[#141416] text-[#888885] border-[#29292B] hover:text-white'
                   }`}
@@ -715,251 +663,326 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               ))}
             </div>
 
-            {/* Airdrops Feed */}
-            <div className="space-y-4">
-              {filteredAirdrops.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-5 rounded-xl bg-[#0E0E10] border border-[#2B2D31] hover:border-[#38BDF8]/40 transition-all space-y-4"
-                >
-                  {/* Top: Project Info & Badges */}
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                          {item.projectName}
-                          {item.ticker && (
-                            <span className="text-xs px-2 py-0.5 rounded bg-[#1F1F24] text-[#A8A8A5] font-mono border border-[#2B2D31]">
-                              {item.ticker}
-                            </span>
-                          )}
-                        </h3>
-
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 font-bold">
-                          {item.chain}
-                        </span>
-
-                        <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
-                            item.cost.includes('FREE')
-                              ? 'bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30'
-                              : 'bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30'
-                          }`}
-                        >
-                          {item.cost}
-                        </span>
-
-                        {item.status === 'HOT' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#D71920]/15 text-[#EF4444] border border-[#D71920]/30 font-bold flex items-center gap-1">
-                            <Flame className="w-2.5 h-2.5" /> HOT
-                          </span>
-                        )}
-                        {item.status === 'CONFIRMED TGE' && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 font-bold">
-                            CONFIRMED TGE
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Hunter Author Attribution */}
-                      <div className="flex items-center gap-2 mt-2">
-                        <img
-                          src={item.author.avatar}
-                          alt={item.author.name}
-                          className="w-5 h-5 rounded-full object-cover border border-white/20"
-                        />
-                        <span className="text-xs font-mono text-[#A8A8A5]">
-                          Alpha Call by{' '}
-                          <strong className="text-white">@{item.author.handle}</strong>{' '}
-                          <span className="text-[#38BDF8]">({item.author.role})</span>
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Potential Valuation Box */}
-                    <div className="sm:text-right shrink-0 p-2 sm:p-0 rounded-lg bg-[#141416] sm:bg-transparent border sm:border-0 border-[#222226]">
-                      <span className="text-[10px] font-mono text-[#888885] block">
-                        EST. REWARD TIER
-                      </span>
-                      <span className="text-sm sm:text-base font-mono font-bold text-[#34D399]">
-                        {item.estimatedPotential}
-                      </span>
-                      <span className="text-[10px] font-mono text-[#A8A8A5] block">
-                        {item.tgeTiming}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Overview Paragraph */}
-                  <p className="text-xs sm:text-sm font-sans text-[#C8C8C5] leading-relaxed bg-[#141416] p-3 rounded-lg border border-[#1E1E22]">
-                    {item.overview}
-                  </p>
-
-                  {/* Step-by-Step Farming Guide Checklist */}
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-mono font-bold text-[#A8A8A5] uppercase tracking-wider flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>Actionable Farming Checklist:</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-sans">
-                      {item.guideSteps.map((step, idx) => (
-                        <div
-                          key={idx}
-                          className="p-2.5 rounded-lg bg-[#0B0B0C] border border-[#1F1F24] flex items-start gap-2"
-                        >
-                          <span className="w-5 h-5 rounded bg-[#1E1E22] text-[#38BDF8] font-mono font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
-                            {idx + 1}
-                          </span>
-                          <span className="text-[#E0E0DD] text-[11px] leading-snug">
-                            {step}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Backers & Requirements Bar */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C21] text-xs font-mono">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#888885]">
-                      {item.backerFunding && (
-                        <span className="text-[#A8A8A5] flex items-center gap-1">
-                          <Tag className="w-3 h-3 text-[#38BDF8]" />
-                          Backers: <strong className="text-white">{item.backerFunding}</strong>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Action Links */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBroadcastAirdrop(item)}
-                        disabled={broadcastingAirdropId === item.id || broadcastedAirdrops[item.id]}
-                        className="px-2.5 py-1.5 rounded-lg bg-[#0284C7]/15 hover:bg-[#0284C7]/30 border border-[#0284C7]/40 text-[#38BDF8] text-xs font-mono font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
-                        title="Broadcast verified signal to Discord #airdrop-alpha"
-                      >
-                        {broadcastedAirdrops[item.id] ? (
-                          <>
-                            <Check className="w-3 h-3 text-[#10B981]" />
-                            <span className="text-[#10B981]">BROADCASTED</span>
-                          </>
-                        ) : broadcastingAirdropId === item.id ? (
-                          <>
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                            <span>SENDING...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-3 h-3" />
-                            <span>BROADCAST SIGNAL</span>
-                          </>
-                        )}
-                      </button>
-                      {item.discordThreadUrl && (
-                        <a
-                          href={item.discordThreadUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#E0E0DD] text-xs font-mono font-medium flex items-center gap-1 transition-colors"
-                        >
-                          <span>DISCORD INTEL</span>
-                          <ExternalLink className="w-3 h-3 text-[#38BDF8]" />
-                        </a>
-                      )}
-                      <a
-                        href={item.officialUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 rounded-lg bg-[#38BDF8] hover:bg-[#0ea5e9] text-black text-xs font-mono font-bold flex items-center gap-1 transition-all shadow-[0_0_12px_rgba(56,189,248,0.25)]"
-                      >
-                        <span>START FARMING</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
+            {/* Sequenced Daily Mints List */}
+            {isDailyMintsSyncing && sortedDailyMints.length === 0 ? (
+              <div className="p-12 text-center text-xs font-mono text-[#888885] space-y-3">
+                <div className="w-8 h-8 mx-auto border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
+                <p>Syncing daily mints in sequence from #daily-mints...</p>
+              </div>
+            ) : filteredDailyMints.length === 0 ? (
+              <div className="p-8 rounded-xl bg-[#0B0B0C] border border-[#242428] text-center space-y-3">
+                <Gift className="w-8 h-8 mx-auto text-[#38BDF8]" />
+                <div className="text-white font-bold text-sm">
+                  {sortedDailyMints.length > 0
+                    ? 'No mints match this filter.'
+                    : isDailyMintsBotConfigured
+                    ? 'No mints posted in the latest daily #daily-mints batch yet.'
+                    : '#daily-mints Channel Connected — Awaiting Discord Bot Read Token'}
                 </div>
-              ))}
-            </div>
+                <p className="text-xs font-sans text-[#888885] max-w-lg mx-auto leading-relaxed">
+                  {isDailyMintsBotConfigured
+                    ? `Channel ${dailyMintsChannel.channelId} (#daily-mints) is synced daily. New entries posted in Discord will automatically appear here in sequence (#01, #02, #03...).`
+                    : `Your #daily-mints webhook resolved to Discord channel ${dailyMintsChannel.channelId}. Because Discord webhooks only send messages and cannot list channel message history, add DISCORD_BOT_TOKEN with Read Message History permission in server Secrets to stream daily mint posts in sequence.`}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => syncMints(true)}
+                    className="px-3.5 py-2 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white text-xs font-mono font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    RETRY DAILY SYNC
+                  </button>
+                  <a
+                    href={`https://discord.com/channels/${dailyMintsChannel.guildId}/${dailyMintsChannel.channelId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#38BDF8] text-black text-xs font-mono font-bold hover:bg-[#0ea5e9] transition-colors"
+                  >
+                    OPEN #DAILY-MINTS ON DISCORD
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredDailyMints.map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-5 rounded-xl bg-[#0E0E10] border border-[#2B2D31] hover:border-[#38BDF8]/40 transition-all space-y-4"
+                  >
+                    {/* Top: Sequence Badge, Title & Metadata */}
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/35 text-[#38BDF8] font-mono font-bold text-sm flex flex-col items-center justify-center shrink-0">
+                          <span className="text-[9px] text-[#38BDF8]/70 leading-none">SEQ</span>
+                          <span>#{String(item.sequence).padStart(2, '0')}</span>
+                        </div>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-lg font-bold text-white">
+                              {item.title}
+                            </h3>
+
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30 font-bold">
+                              {item.chain}
+                            </span>
+
+                            <span
+                              className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                                item.mintPrice.toLowerCase().includes('free')
+                                  ? 'bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30'
+                                  : 'bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30'
+                              }`}
+                            >
+                              {item.mintPrice}
+                            </span>
+
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1F1F24] text-[#D4D4D0] border border-[#2B2D31]">
+                              {item.status}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-mono text-[#A8A8A5]">
+                            <img
+                              src={item.author.avatar}
+                              alt={item.author.name}
+                              className="w-4 h-4 rounded-full object-cover border border-white/20"
+                            />
+                            <span>
+                              Posted by <strong className="text-white">@{item.author.handle}</strong>
+                            </span>
+                            <span>•</span>
+                            <span>Supply: {item.supply}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="sm:text-right shrink-0 p-2 sm:p-0 rounded-lg bg-[#141416] sm:bg-transparent border sm:border-0 border-[#222226]">
+                        <span className="text-[10px] font-mono text-[#888885] block">
+                          MINT WINDOW
+                        </span>
+                        <span className="text-sm font-mono font-bold text-[#38BDF8]">
+                          {item.mintTime}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Notes */}
+                    {item.notes && (
+                      <p className="text-xs sm:text-sm font-sans text-[#C8C8C5] leading-relaxed whitespace-pre-line bg-[#141416] p-3 rounded-lg border border-[#1E1E22]">
+                        {item.notes}
+                      </p>
+                    )}
+
+                    {/* Action Footer */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C21] text-xs font-mono">
+                      <span className="text-[11px] text-[#888885]">
+                        Posted {new Date(item.postedAt).toLocaleString()}
+                      </span>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isSafeExternalUrl(item.discordMessageUrl) && (
+                          <a
+                            href={item.discordMessageUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#E0E0DD] text-xs font-mono font-medium flex items-center gap-1 transition-colors"
+                          >
+                            <span>DISCORD POST</span>
+                            <ExternalLink className="w-3 h-3 text-[#38BDF8]" />
+                          </a>
+                        )}
+                        {isSafeExternalUrl(item.officialUrl) && (
+                          <a
+                            href={item.officialUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#38BDF8] hover:bg-[#0ea5e9] text-black text-xs font-mono font-bold flex items-center gap-1 transition-all shadow-[0_0_12px_rgba(56,189,248,0.25)]"
+                          >
+                            <span>MINT LINK</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {/* ============================================================== */}
-        {/* PILLAR 3: TRENDS DEEP DIVE (Previously 02, now 03)             */}
+        {/* PILLAR 3: X TRENDS                                             */}
         {/* ============================================================== */}
         {pillar === 'trends' && (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="px-2.5 py-0.5 rounded-full bg-[#D71920]/15 text-[#EF4444] border border-[#D71920]/30 text-xs font-mono font-bold flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5" />
-                03 / TRENDS & MARKET INTEL
+                03 / X TRENDS
               </span>
-              <a
-                href="https://discord.com/channels/1505079950317715589/1555848318960013342"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[11px] font-mono text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20 px-2.5 py-0.5 rounded-full border border-[#EF4444]/25 flex items-center gap-1.5 transition-colors"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444] animate-ping" />
-                FEED: #{(discordTrendsChannel?.channelName || (discordTrendsChannel as any)?.name || 'trends-alpha').replace('#', '')} ({discordTrendsChannel?.webhookName || 'UGC'} Webhook)
-                <ExternalLink className="w-3 h-3 ml-0.5" />
-              </a>
-              <span className="text-[10px] font-mono text-[#10B981] bg-[#10B981]/10 px-2.5 py-0.5 rounded-full border border-[#10B981]/30 flex items-center gap-1">
-                <Check className="w-3 h-3 text-[#10B981]" />
-                Webhook Attached
+              <span className="text-[11px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2.5 py-0.5 rounded-full border border-[#2B2D31]">
+                AWAITING X API CONNECTION
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
-                  ON-CHAIN MARKET SIGNALS
-                </h2>
-                <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
-                  Curated intelligence, breakout volume alerts, and smart money wallet tracking before collections reach mainstream attention.
-                </p>
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
+                CURRENT X TRENDS
+              </h2>
+              <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
+                This section is cleared and ready to stream real-time trending topics from X (Twitter).
+              </p>
+            </div>
+
+            <div className="p-6 rounded-xl bg-[#0B0B0C] border border-[#242428] space-y-4">
+              <div className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+                What&apos;s Needed to Show Live X Trends
+              </div>
+              <ul className="space-y-2.5 text-xs sm:text-sm font-sans text-[#C8C8C5]">
+                <li className="flex items-start gap-2">
+                  <span className="text-[#EF4444] font-mono font-bold">01.</span>
+                  <span>
+                    <strong className="text-white">X Developer Account (Basic Tier or higher)</strong> — X&apos;s Free tier does not include Trends endpoints; Basic or higher is required for <code className="text-[#38BDF8]">GET /2/trends/by/woeid/:id</code>.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-[#EF4444] font-mono font-bold">02.</span>
+                  <span>
+                    <strong className="text-white">Server Secret (<code className="text-[#38BDF8]">X_BEARER_TOKEN</code>)</strong> — Stored safely on the server so API credentials are never exposed in browser code.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-[#EF4444] font-mono font-bold">03.</span>
+                  <span>
+                    <strong className="text-white">Target Region WOEID</strong> — Optional location ID (for example <code className="text-[#38BDF8]">1</code> for Worldwide or a specific country WOEID).
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* PILLAR 4: CRYPTO MARKETS DEEP DIVE                             */}
+        {/* ============================================================== */}
+        {pillar === 'markets' && (
+          <div className="space-y-6">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-mono font-bold flex items-center gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  04 / CRYPTO MARKETS
+                </span>
+                <span className="text-[11px] font-mono text-[#34D399] bg-[#10B981]/10 px-2.5 py-0.5 rounded-full border border-[#10B981]/25 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  LIVE SPOT TELEMETRY
+                </span>
+                {marketsSyncedAt && (
+                  <span className="text-[10px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2 py-0.5 rounded-full border border-[#2B2D31]">
+                    UPDATED: {new Date(marketsSyncedAt).toLocaleTimeString()}
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
+                    TOP CRYPTOCURRENCIES
+                  </h2>
+                  <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
+                    Live spot prices, 24h low/high spread ranges, 7-day trendlines, volume, market cap, and distance from ATH.
+                  </p>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => syncTrends()}
-                  disabled={isTrendsSyncing}
-                  className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                  title="Synchronize fresh signals from Discord Trends channel"
+                  onClick={() => refreshMarkets(true)}
+                  disabled={isMarketsRefreshing}
+                  className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw
-                    className={`w-3.5 h-3.5 text-[#EF4444] ${
-                      isTrendsSyncing ? 'animate-spin' : ''
+                    className={`w-3.5 h-3.5 text-[#A78BFA] ${
+                      isMarketsRefreshing ? 'animate-spin' : ''
                     }`}
                   />
-                  <span>{isTrendsSyncing ? 'SYNCING...' : 'SYNC FEED'}</span>
+                  <span>{isMarketsRefreshing ? 'SYNCING...' : 'REFRESH'}</span>
                 </button>
-
-                <a
-                  href="https://discord.com/channels/1505079950317715589/1555848318960013342"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-colors shrink-0"
-                >
-                  <span>OPEN #TRENDS CHANNEL</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#EF4444]" />
-                </a>
               </div>
             </div>
 
-            {/* Filter Pills */}
+            {/* Global Market Metrics Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-mono tabular-nums">
+              <div className="p-3 rounded-xl bg-[#0B0B0C] border border-[#242428]">
+                <span className="text-[#888885] text-[10px] block uppercase">Global Market Cap</span>
+                <span className="text-base font-bold text-white">
+                  {marketGlobalStats
+                    ? formatModalUsdCompact(marketGlobalStats.totalMarketCapUsd)
+                    : '—'}
+                </span>
+                {marketGlobalStats && (
+                  <span
+                    className={`text-[10px] block mt-0.5 ${
+                      marketGlobalStats.marketCapChange24hPct >= 0
+                        ? 'text-[#34D399]'
+                        : 'text-[#F87171]'
+                    }`}
+                  >
+                    {marketGlobalStats.marketCapChange24hPct >= 0 ? '+' : ''}
+                    {marketGlobalStats.marketCapChange24hPct.toFixed(2)}% (24h)
+                  </span>
+                )}
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0B0B0C] border border-[#242428]">
+                <span className="text-[#888885] text-[10px] block uppercase">24h Global Volume</span>
+                <span className="text-base font-bold text-[#38BDF8]">
+                  {marketGlobalStats
+                    ? formatModalUsdCompact(marketGlobalStats.totalVolume24hUsd)
+                    : '—'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0B0B0C] border border-[#242428]">
+                <span className="text-[#888885] text-[10px] block uppercase">BTC Dominance</span>
+                <span className="text-base font-bold text-[#F59E0B]">
+                  {marketGlobalStats
+                    ? `${marketGlobalStats.btcDominance.toFixed(1)}%`
+                    : '—'}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0B0B0C] border border-[#242428]">
+                <span className="text-[#888885] text-[10px] block uppercase">Top 24h Mover</span>
+                {topGainerCoin ? (
+                  <div>
+                    <span className="text-base font-bold text-[#34D399]">
+                      {topGainerCoin.symbol} {topGainerCoin.priceChangePercentage24h >= 0 ? '+' : ''}
+                      {topGainerCoin.priceChangePercentage24h.toFixed(2)}%
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-base font-bold text-[#888885]">—</span>
+                )}
+              </div>
+            </div>
+
+            {/* Sort Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
               {[
-                { id: 'all', label: `ALL SIGNALS (${discordTrends.length})` },
-                { id: 'surges', label: 'FLOOR SURGES' },
-                { id: 'mints', label: 'EARLY MINTS' },
-                { id: 'whales', label: 'WHALE INFLOWS' },
+                { id: 'rank', label: 'TOP BY MARKET CAP' },
+                { id: 'gainers', label: '24H GAINERS' },
+                { id: 'losers', label: '24H LOSERS' },
+                { id: 'volume', label: 'HIGHEST VOLUME' },
               ].map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setTrendsFilter(tab.id as any)}
-                  className={`px-3 py-1 rounded-full border transition-colors cursor-pointer shrink-0 ${
-                    trendsFilter === tab.id
+                  onClick={() => setMarketSort(tab.id as any)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-full border transition-colors cursor-pointer shrink-0 ${
+                    marketSort === tab.id
                       ? 'bg-white text-black font-bold border-white'
                       : 'bg-[#141416] text-[#888885] border-[#29292B] hover:text-white'
                   }`}
@@ -969,184 +992,159 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               ))}
             </div>
 
-            {/* Signal Stream */}
-            <div className="space-y-3">
-              {discordTrends.filter(
-                (sig) => trendsFilter === 'all' || trendsFilter === sig.type
-              ).map((sig) => (
-                <div
-                  key={sig.id}
-                  className="p-4 rounded-xl bg-[#0E0E10] border border-[#26262B] hover:border-[#EF4444]/40 transition-all space-y-3"
+            {/* Coins List */}
+            {isMarketsLoading && sortedMarketCoins.length === 0 ? (
+              <div className="p-12 text-center text-xs font-mono text-[#888885] space-y-3">
+                <div className="w-8 h-8 mx-auto border-2 border-[#8B5CF6] border-t-transparent rounded-full animate-spin" />
+                <p>Loading live cryptocurrency prices & 24h ranges...</p>
+              </div>
+            ) : marketsError && sortedMarketCoins.length === 0 ? (
+              <div className="p-8 rounded-xl bg-[#0B0B0C] border border-[#242428] text-center space-y-3">
+                <div className="text-white font-bold text-sm">
+                  Unable to reach live crypto market feed
+                </div>
+                <p className="text-xs font-sans text-[#888885]">
+                  {marketsError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => refreshMarkets(true)}
+                  className="px-4 py-2 rounded-lg bg-[#8B5CF6] text-white text-xs font-mono font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-bold text-white">{sig.title}</span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${sig.badgeColor || 'bg-[#10B981]/20 text-[#34D399]'}`}
-                        >
-                          {sig.badge}
-                        </span>
-                        {sig.chain && (
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1F1F24] text-[#A8A8A5] border border-[#2B2D31]">
-                            {sig.chain}
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  RETRY
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {sortedMarketCoins.map((coin) => {
+                  const isPos = coin.priceChangePercentage24h >= 0;
+                  const range = coin.high24h - coin.low24h;
+                  const rawPct =
+                    range > 0 ? ((coin.currentPrice - coin.low24h) / range) * 100 : 50;
+                  const markerPct = Math.min(Math.max(rawPct, 3), 97);
+
+                  return (
+                    <div
+                      key={coin.id}
+                      className="p-4 sm:p-5 rounded-xl bg-[#0E0E10] border border-[#26262B] hover:border-[#8B5CF6]/45 transition-all space-y-3.5"
+                    >
+                      {/* Top Row: Rank, Asset, Sparkline & Spot Price */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#1C1C21] border border-[#2B2D31] text-[11px] font-mono font-bold text-[#A8A8A5] flex items-center justify-center shrink-0">
+                            #{coin.rank}
                           </span>
-                        )}
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1A1A1E] text-[#888885] border border-[#26262B]">
-                          {sig.source || 'Discord #trends (UGC Webhook)'}
-                        </span>
+                          {coin.image && (
+                            <img
+                              src={coin.image}
+                              alt={coin.name}
+                              className="w-8 h-8 rounded-full object-cover border border-[#2B2D31] shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <h3 className="text-base font-bold text-white truncate">
+                                {coin.name}
+                              </h3>
+                              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#1F1F24] text-[#A8A8A5] border border-[#2B2D31]">
+                                {coin.symbol}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-mono text-[#888885] mt-0.5 tabular-nums">
+                              MCap {formatModalUsdCompact(coin.marketCap)} • Vol {formatModalUsdCompact(coin.volume24h)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
+                          {renderCoinSparkline(coin)}
+
+                          <div className="text-right tabular-nums">
+                            <div className="text-lg font-mono font-bold text-white">
+                              {formatModalSpotPrice(coin.currentPrice)}
+                            </div>
+                            <span
+                              className={`inline-block text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
+                                isPos
+                                  ? 'bg-[#10B981]/15 text-[#34D399]'
+                                  : 'bg-[#EF4444]/15 text-[#F87171]'
+                              }`}
+                            >
+                              {isPos ? '▲ +' : '▼ '}
+                              {coin.priceChangePercentage24h.toFixed(2)}% (24h)
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-xs text-[#888885] font-mono">{sig.detail}</p>
+
+                      {/* 24h Low -> Current -> High Range Bar */}
+                      <div className="p-3 rounded-lg bg-[#141416] border border-[#1E1E22] space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                          <span className="text-[#888885]">
+                            24H LOW: <strong className="text-white">{formatModalSpotPrice(coin.low24h)}</strong>
+                          </span>
+                          <span className="hidden sm:inline text-[10px] text-[#A78BFA] uppercase tracking-wider">
+                            24H PRICE RANGE
+                          </span>
+                          <span className="text-[#888885]">
+                            24H HIGH: <strong className="text-white">{formatModalSpotPrice(coin.high24h)}</strong>
+                          </span>
+                        </div>
+
+                        <svg viewBox="0 0 200 10" className="w-full h-2.5 overflow-visible">
+                          <defs>
+                            <linearGradient id={`modalRange-${coin.id}`} x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stopColor="#8B5CF6" />
+                              <stop offset="100%" stopColor="#34D399" />
+                            </linearGradient>
+                          </defs>
+                          <rect x="0" y="2.5" width="200" height="5" rx="2.5" fill="#242429" />
+                          <rect
+                            x="0"
+                            y="2.5"
+                            width={(markerPct * 2).toFixed(1)}
+                            height="5"
+                            rx="2.5"
+                            fill={`url(#modalRange-${coin.id})`}
+                          />
+                          <circle
+                            cx={(markerPct * 2).toFixed(1)}
+                            cy="5"
+                            r="4"
+                            fill="#FFFFFF"
+                            stroke="#8B5CF6"
+                            strokeWidth="1.5"
+                          />
+                        </svg>
+                      </div>
+
+                      {/* Extra Telemetry Row */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono tabular-nums">
+                        <div className="px-2.5 py-1.5 rounded bg-[#0B0B0C] border border-[#1E1E22]">
+                          <span className="text-[#888885] text-[10px] block">CIRCULATING SUPPLY</span>
+                          <span className="text-white font-semibold">
+                            {formatSupplyCompact(coin.circulatingSupply, coin.symbol)}
+                          </span>
+                        </div>
+                        <div className="px-2.5 py-1.5 rounded bg-[#0B0B0C] border border-[#1E1E22]">
+                          <span className="text-[#888885] text-[10px] block">ALL-TIME HIGH</span>
+                          <span className="text-white font-semibold">
+                            {formatModalSpotPrice(coin.ath)}
+                          </span>
+                        </div>
+                        <div className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded bg-[#0B0B0C] border border-[#1E1E22]">
+                          <span className="text-[#888885] text-[10px] block">FROM ATH</span>
+                          <span className="text-[#F87171] font-semibold">
+                            {coin.athChangePercentage.toFixed(1)}%
+                          </span>
+                        </div>
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                      <span className="text-xs font-mono text-[#34D399] font-bold">
-                        {sig.gain}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C21] text-xs font-mono">
-                    <span className="text-[11px] text-[#888885]">
-                      Called by: <strong className="text-white">{sig.calledBy}</strong>
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleBroadcastTrend(sig)}
-                        disabled={
-                          broadcastingTrendId === sig.id || broadcastedTrends[sig.id]
-                        }
-                        className="px-2.5 py-1.5 rounded-lg bg-[#EF4444]/15 hover:bg-[#EF4444]/30 border border-[#EF4444]/40 text-[#EF4444] text-xs font-mono font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
-                        title="Broadcast verified signal to Discord #trends channel"
-                      >
-                        {broadcastedTrends[sig.id] ? (
-                          <>
-                            <Check className="w-3 h-3 text-[#10B981]" />
-                            <span className="text-[#10B981]">BROADCASTED</span>
-                          </>
-                        ) : broadcastingTrendId === sig.id ? (
-                          <>
-                            <RefreshCw className="w-3 h-3 animate-spin" />
-                            <span>SENDING...</span>
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-3 h-3" />
-                            <span>BROADCAST TO #TRENDS</span>
-                          </>
-                        )}
-                      </button>
-
-                      <a
-                        href="https://discord.com/channels/1505079950317715589/1555848318960013342"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#E0E0DD] text-xs font-mono flex items-center gap-1 transition-colors"
-                      >
-                        <span>CHANNEL</span>
-                        <ExternalLink className="w-3 h-3 text-[#EF4444]" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ============================================================== */}
-        {/* PILLAR 4: GAMES DEEP DIVE (Previously 03, now 04)              */}
-        {/* ============================================================== */}
-        {pillar === 'games' && (
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#A78BFA] border border-[#8B5CF6]/30 text-xs font-mono font-bold flex items-center gap-1.5">
-                <Gamepad2 className="w-3.5 h-3.5" />
-                04 / TOURNAMENTS & GAMING
-              </span>
-              <span className="text-[11px] font-mono text-[#A8A8A5] bg-[#1A1A1E] px-2.5 py-0.5 rounded-full border border-[#29292B]">
-                COMMUNITY POKER & ESPORTS
-              </span>
-            </div>
-
-            <div>
-              <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
-                COMPETE, CONNECT, WIN
-              </h2>
-              <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
-                Because Discord isn't just about reading charts. Weekly Texas Hold'em poker tournaments, smash brackets, and direct prize pool distributions.
-              </p>
-            </div>
-
-            {/* Featured Tournament Banner */}
-            <div className="p-5 rounded-xl bg-gradient-to-r from-[#1E1B4B]/60 to-[#0F172A]/80 border border-[#4338CA]/40 space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#818CF8] font-bold flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4 text-[#F59E0B]" />
-                  WEEKLY ALPHA POKER INVITATIONAL
-                </span>
-                <span className="px-2 py-0.5 rounded bg-[#10B981]/20 text-[#34D399] text-[10px] font-bold">
-                  ● REGISTRATION OPEN
-                </span>
+                  );
+                })}
               </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono pt-2">
-                <div className="bg-[#0B0B0C]/60 p-2.5 rounded border border-white/10">
-                  <span className="text-[#888885] text-[10px] block">PRIZE POOL</span>
-                  <span className="text-[#F59E0B] font-bold text-sm">2.5 ETH</span>
-                </div>
-                <div className="bg-[#0B0B0C]/60 p-2.5 rounded border border-white/10">
-                  <span className="text-[#888885] text-[10px] block">WHITELISTS</span>
-                  <span className="text-[#38BDF8] font-bold text-sm">5x GTD Slots</span>
-                </div>
-                <div className="bg-[#0B0B0C]/60 p-2.5 rounded border border-white/10">
-                  <span className="text-[#888885] text-[10px] block">SEATS FILLED</span>
-                  <span className="text-white font-bold text-sm">48 / 64</span>
-                </div>
-                <div className="bg-[#0B0B0C]/60 p-2.5 rounded border border-white/10">
-                  <span className="text-[#888885] text-[10px] block">ENTRY FEE</span>
-                  <span className="text-[#34D399] font-bold text-sm">FREE (Members)</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Community Hall of Fame */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-mono uppercase text-[#A8A8A5] tracking-wider font-bold flex items-center gap-2">
-                <Trophy className="w-3.5 h-3.5 text-[#F59E0B]" />
-                CURRENT SEASON LEADERBOARD
-              </h4>
-              <div className="space-y-2 text-xs font-mono">
-                <div className="p-3 rounded-lg bg-[#1A1A1E] border border-[#28282E] flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-bold text-[#F59E0B]">🥇 1</span>
-                    <span className="text-white font-bold">Ironlady</span>
-                    <span className="px-1.5 py-0.2 rounded bg-[#3B82F6]/20 text-[#60A5FA] text-[10px]">SYN BADGE</span>
-                  </div>
-                  <span className="text-[#E0E0DD] font-semibold">480 PTS • 3x Trophies</span>
-                </div>
-
-                <div className="p-3 rounded-lg bg-[#1A1A1E] border border-[#28282E] flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-bold text-[#A8A8A5]">🥈 2</span>
-                    <span className="text-white font-bold">rtcj14</span>
-                    <span className="px-1.5 py-0.2 rounded bg-[#8B5CF6]/20 text-[#A78BFA] text-[10px]">AHOY BADGE</span>
-                  </div>
-                  <span className="text-[#E0E0DD] font-semibold">415 PTS • 2x Trophies</span>
-                </div>
-
-                <div className="p-3 rounded-lg bg-[#1A1A1E] border border-[#28282E] flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="w-6 text-center font-bold text-[#B45309]">🥉 3</span>
-                    <span className="text-white font-bold">SALMAN</span>
-                    <span className="px-1.5 py-0.2 rounded bg-[#10B981]/20 text-[#34D399] text-[10px]">LAKZ BADGE</span>
-                  </div>
-                  <span className="text-[#E0E0DD] font-semibold">390 PTS • 1x Trophy</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         )}
       </div>

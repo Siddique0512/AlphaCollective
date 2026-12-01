@@ -15,7 +15,6 @@ import { ScrollFadeIn } from './components/ScrollFadeIn';
 import { JoinAlphaApplicationPage } from './components/JoinAlphaApplicationPage';
 
 import { NavigationTab } from './types';
-import { OFFICIAL_LINKS } from './content/ecosystem';
 
 interface ScrollySectionMeta {
   id: string;
@@ -39,7 +38,6 @@ export default function App() {
   const [activeView, setActiveView] = useState<'home' | 'apply'>('home');
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [openRafflesSignal, setOpenRafflesSignal] = useState(0);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const isUserClickScrolling = useRef(false);
   const clickScrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -148,10 +146,6 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isLoading]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
 
   const handleNavigate = (tab: NavigationTab) => {
     setActiveView('home');
@@ -196,13 +190,6 @@ export default function App() {
       {/* Dynamic Cosmic Particle Starfield Canvas */}
       <ParticleBackground />
 
-      {/* Toast Notification Banner */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 p-4 rounded-sm bg-[#141416] text-white shadow-[0_10px_30px_rgba(0,0,0,0.8)] border border-[#29292B] text-xs font-mono flex items-center gap-3 animate-in slide-in-from-bottom-3 duration-200">
-          <span className="w-2 h-2 rounded-full bg-[#D71920] animate-ping" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
 
       {/* Render Dedicated Application Page or Main Website */}
       {activeView === 'apply' ? (
@@ -254,10 +241,7 @@ export default function App() {
             </ScrollFadeIn>
           </main>
 
-          <Footer
-            onNavigate={handleNavigate}
-            onOpenJoinModal={handleJoinAlpha}
-          />
+          <Footer onNavigate={handleNavigate} />
         </>
       )}
 
@@ -275,7 +259,7 @@ export default function App() {
             onClick={() => handleNavigate('home')}
             aria-label="Scroll to top"
             title="Scroll to top"
-            className="fixed bottom-6 right-6 z-40 group flex items-center gap-2 px-3.5 py-3 rounded-xl bg-[#141418]/95 hover:bg-[#D71920] border border-[#2E2E36] hover:border-[#D71920] text-[#F5F5F3] hover:text-white shadow-[0_10px_30px_rgba(0,0,0,0.85)] backdrop-blur-md transition-colors duration-200 cursor-pointer"
+            className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 group flex items-center justify-center gap-2 min-w-[44px] min-h-[44px] px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-xl bg-[#141418]/95 hover:bg-[#D71920] border border-[#2E2E36] hover:border-[#D71920] text-[#F5F5F3] hover:text-white shadow-[0_10px_30px_rgba(0,0,0,0.85)] backdrop-blur-md transition-colors duration-200 cursor-pointer"
           >
             <ArrowUp className="w-4 h-4 text-[#D71920] group-hover:text-white group-hover:-translate-y-0.5 transition-all duration-200" />
             <span className="hidden sm:inline text-[11px] font-mono font-semibold uppercase tracking-wider">

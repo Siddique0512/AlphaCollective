@@ -10,7 +10,6 @@ interface NavbarProps {
   activeTab: NavigationTab;
   onNavigate: (tab: NavigationTab) => void;
   onOpenJoinModal: () => void;
-  onOpenCollabModal?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -40,11 +39,11 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header
       className={`sticky top-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? 'bg-[#0B0B0C]/95 backdrop-blur-md border-b border-[#29292B] py-4 shadow-[0_4px_24px_rgba(0,0,0,0.6)]'
-          : 'bg-[#0B0B0C] border-b border-[#1E1E20] py-5'
+          ? 'bg-[#0B0B0C]/95 backdrop-blur-md border-b border-[#29292B] py-3 sm:py-4 shadow-[0_4px_24px_rgba(0,0,0,0.6)]'
+          : 'bg-[#0B0B0C] border-b border-[#1E1E20] py-3 sm:py-5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-10 flex items-center justify-between gap-3 sm:gap-6">
         
         {/* Brand Logo (Spacious Left Anchor) */}
         <div className="flex items-center shrink-0">
@@ -92,7 +91,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Action Controls & Mobile Toggle (Spacious Right Anchor) */}
-        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {/* Live Discord Status Indicator (Non-link status display) */}
           <div
             className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-sm bg-[#141416] border border-[#29292B] text-xs font-mono select-none"
@@ -111,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={onOpenJoinModal}
             id="nav-join-button"
-            className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-sm bg-[#D71920] hover:bg-[#B8151B] text-white text-xs font-sans font-semibold tracking-wider transition-all shadow-[0_2px_12px_rgba(215,25,32,0.25)] flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-5 py-2 rounded-sm bg-[#D71920] hover:bg-[#B8151B] text-white text-[11px] sm:text-xs font-sans font-semibold tracking-wider whitespace-nowrap shrink-0 transition-all shadow-[0_2px_12px_rgba(215,25,32,0.25)] flex items-center gap-1.5 cursor-pointer"
           >
             <span>JOIN ALPHA</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -120,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-[#A8A8A5] hover:text-white rounded-sm bg-[#141416] border border-[#29292B] cursor-pointer"
+            className="md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-[#A8A8A5] hover:text-white rounded-sm bg-[#141416] border border-[#29292B] cursor-pointer"
             aria-label="Toggle menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -131,8 +130,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Dropdown Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#0B0B0C] border-b border-[#29292B] px-5 py-6 space-y-4 animate-in slide-in-from-top-2 duration-200">
-          <div className="grid grid-cols-1 gap-2">
+        <div className="md:hidden bg-[#0B0B0C]/98 backdrop-blur-md border-b border-[#29292B] px-4 py-5 space-y-4 animate-in slide-in-from-top-2 duration-200">
+          <div className="grid grid-cols-1 gap-1.5">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -140,9 +139,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onNavigate(item.id);
                   setMobileMenuOpen(false);
                 }}
-                className={`w-full py-2.5 px-3 rounded-sm text-left text-xs font-mono tracking-widest uppercase transition-colors ${
+                className={`w-full min-h-[44px] py-2.5 px-3 rounded-sm text-left text-xs font-mono tracking-widest uppercase flex items-center transition-colors ${
                   activeTab === item.id
-                    ? 'bg-[#141416] text-white font-semibold border-l-2 border-[#D71920]'
+                    ? 'bg-[#141416] text-white font-semibold border border-[#2B2D31]'
                     : 'text-[#888885] hover:text-white'
                 }`}
               >
@@ -151,7 +150,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ))}
           </div>
 
-          <div className="pt-4 border-t border-[#29292B] flex flex-col gap-2">
+          <div className="pt-4 border-t border-[#29292B] flex flex-col gap-2.5">
             <div className="w-full py-2.5 px-3 rounded-sm bg-[#141416] border border-[#29292B] flex items-center justify-center gap-2 text-xs font-mono select-none">
               <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
               <span className="text-white font-semibold">{discord.onlineCount} ONLINE</span>
@@ -164,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onOpenJoinModal();
                 setMobileMenuOpen(false);
               }}
-              className="w-full py-2.5 px-3 rounded-sm bg-[#D71920] text-white text-xs font-mono font-semibold text-center"
+              className="w-full min-h-[44px] py-2.5 px-3 rounded-sm bg-[#D71920] text-white text-xs font-mono font-semibold flex items-center justify-center"
             >
               JOIN ALPHA ↗
             </button>

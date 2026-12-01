@@ -16,10 +16,10 @@ export const AlphaShieldLogo: React.FC<AlphaShieldLogoProps> = ({
   // Dimension mappings
   const dimensions = {
     sm: { icon: 28, box: 'w-8 h-8', text: 'text-xs' },
-    md: { icon: 36, box: 'w-10 h-10 sm:w-11 sm:h-11', text: 'text-sm sm:text-base' },
+    md: { icon: 32, box: 'w-9 h-9 sm:w-11 sm:h-11', text: 'text-xs sm:text-base' },
     lg: { icon: 54, box: 'w-14 h-14 sm:w-16 sm:h-16', text: 'text-lg sm:text-xl' },
-    xl: { icon: 88, box: 'w-24 h-24 sm:w-28 sm:h-28', text: 'text-2xl sm:text-3xl' },
-    hero: { icon: 124, box: 'w-32 h-32 sm:w-40 sm:h-40', text: 'text-4xl sm:text-5xl' },
+    xl: { icon: 88, box: 'w-20 h-20 sm:w-28 sm:h-28', text: 'text-2xl sm:text-3xl' },
+    hero: { icon: 124, box: 'w-28 h-28 sm:w-40 sm:h-40', text: 'text-4xl sm:text-5xl' },
   }[size];
 
   // Exact 3D Faceted Metallic Shield & Two-Piece Geometric "A" Monogram
@@ -275,9 +275,9 @@ export const AlphaShieldLogo: React.FC<AlphaShieldLogoProps> = ({
   );
 
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
+    <div className={`inline-flex items-center gap-2 sm:gap-3 select-none ${className}`}>
       <div
-        className={`relative ${dimensions.box} rounded-xl bg-[#0B0B0D] border border-[#2C2C32] shadow-[0_6px_24px_rgba(0,0,0,0.85)] flex items-center justify-center overflow-hidden group`}
+        className={`relative ${dimensions.box} shrink-0 rounded-xl bg-[#0B0B0D] border border-[#2C2C32] shadow-[0_6px_24px_rgba(0,0,0,0.85)] flex items-center justify-center overflow-hidden group`}
       >
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgba(38,38,44,0.55)_0%,rgba(8,8,10,0.98)_80%)] pointer-events-none" />
         <div className="absolute inset-[1px] rounded-[10px] border border-white/[0.06] pointer-events-none" />
@@ -287,7 +287,7 @@ export const AlphaShieldLogo: React.FC<AlphaShieldLogoProps> = ({
 
       {variant !== 'icon' && (
         <div className="flex flex-col text-left">
-          <div className="flex items-center gap-1.5 font-sans leading-none tracking-wider">
+          <div className="flex items-center gap-1 sm:gap-1.5 font-sans leading-none tracking-wider whitespace-nowrap">
             <span className={`font-bold text-[#F5F5F3] ${dimensions.text}`}>ALPHA</span>
             <span className={`font-light text-[#A8A8A5] ${dimensions.text}`}>COLLECTIVE</span>
           </div>
