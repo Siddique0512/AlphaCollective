@@ -6,18 +6,13 @@ import {
   Sparkles,
   ExternalLink,
   RotateCcw,
-  Radio,
   Clock,
   Gift,
   RefreshCw,
-  Info,
 } from 'lucide-react';
 import {
   useTesseraRaffles,
 } from '../hooks/useTesseraRaffles';
-import {
-  useDiscordDailyMints,
-} from '../hooks/useDiscordDailyMints';
 import {
   useCryptoMarkets,
   CryptoMarketCoin,
@@ -77,21 +72,10 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
   const [raffleTab, setRaffleTab] = useState<'active' | 'ended'>('active');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // 2. DAILY MINTS STATE (Discord #daily-mints Daily Sequential Sync)
-  const {
-    mints: dailyMints,
-    channel: dailyMintsChannel,
-    liveConnected: isDailyMintsLive,
-    botConfigured: isDailyMintsBotConfigured,
-    dailyBatchDate,
-    isSyncing: isDailyMintsSyncing,
-    syncedAt: dailyMintsSyncedAt,
-    syncMints,
-  } = useDiscordDailyMints();
-
-  const [mintFilter, setMintFilter] = useState<'ALL' | 'FREE' | 'WL' | 'TODAY'>('ALL');
-  const [customChannelInput, setCustomChannelInput] = useState('');
-  const [showChannelConfig, setShowChannelConfig] = useState(false);
+  // 2. DAILY MINTS STATE (Tessera calendar)
+  // A Discord webhook can send messages but cannot read channel history. The
+  // Tessera API already supplies the authoritative raffle schedule instead.
+  const [mintFilter, setMintFilter] = useState<'ALL' | 'TODAY' | 'ENDING'>('ALL');
 
   // 3. CRYPTO MARKETS STATE
   const {
@@ -125,14 +109,6 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [pillar, onClose]);
 
-  const handleCustomChannelSync = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (customChannelInput.trim()) {
-      syncMints(true, customChannelInput.trim());
-      setShowChannelConfig(false);
-    }
-  };
-
   const sortedMarketCoins = useMemo(() => {
     const list = [...marketCoins];
     if (marketSort === 'gainers') {
@@ -158,20 +134,41 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
 
   const displayedRaffles = raffleTab === 'active' ? activeRaffles : endedRaffles;
 
-  const sortedDailyMints = [...dailyMints].sort((a, b) => a.sequence - b.sequence);
+  const dailyMints = useMemo(() =>
+    activeRaffles
+      .map((raffle, index) => ({
+        id: raffle.raffleId,
+        sequence: index + 1,
+        title: raffle.title || 'Tessera Raffle',
+        chain: raffle.requiredWalletType || 'Web3',
+        mintPrice: 'Tessera Entry',
+        supply: `${raffle.winnerCount || 1} slots`,
+        mintTime: raffle.endAt ? `Ends ${new Date(raffle.endAt).toLocaleString()}` : 'Live now',
+        status: 'LIVE NOW',
+        postedAt: raffle.startAt || raffle.createdAt,
+        notes: raffle.description || 'Open the Tessera listing for entry requirements and eligibility.',
+        officialUrl: raffle.raffleUrl,
+        discordMessageUrl: '',
+        author: {
+          name: raffle.teamName || 'Tessera',
+          handle: raffle.partnerXHandle || 'Tessera',
+          avatar: raffle.teamPfp || raffle.image || '/favicon.svg',
+        },
+        endAt: raffle.endAt,
+      }))
+      .sort((a, b) => new Date(a.endAt).getTime() - new Date(b.endAt).getTime()),
+    [activeRaffles]
+  );
+
+  const sortedDailyMints = dailyMints;
   const filteredDailyMints = sortedDailyMints.filter((item) => {
     if (mintFilter === 'ALL') return true;
-    if (mintFilter === 'FREE') {
-      return (
-        item.status === 'FREE MINT' ||
-        item.mintPrice.toLowerCase().includes('free')
-      );
-    }
-    if (mintFilter === 'WL') {
-      return item.status === 'WL / AL' || item.notes.toLowerCase().includes('wl');
-    }
     if (mintFilter === 'TODAY') {
-      return item.postedAt?.slice(0, 10) === dailyBatchDate || item.status === 'TODAY';
+      const today = new Date(nowMs).toDateString();
+      return new Date(item.endAt).toDateString() === today;
+    }
+    if (mintFilter === 'ENDING') {
+      return new Date(item.endAt).getTime() - nowMs <= 24 * 60 * 60 * 1000;
     }
     return true;
   });
@@ -542,7 +539,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* PILLAR 2: DAILY MINTS (Discord #daily-mints Sequenced Feed)    */}
+        {/* PILLAR 2: DAILY MINTS (Tessera Calendar)                       */}
         {/* ============================================================== */}
         {pillar === 'daily-mints' && (
           <div className="space-y-6">
@@ -555,12 +552,12 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 </span>
                 <span className="text-[11px] font-mono text-[#38BDF8] bg-[#0284C7]/10 px-2.5 py-0.5 rounded-full border border-[#0284C7]/25 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-ping" />
-                  FEED: {dailyMintsChannel.channelName}
+                  SOURCE: TESSERA CALENDAR
                 </span>
                 <span className="text-[10px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2 py-0.5 rounded-full border border-[#2B2D31]">
-                  BATCH: {dailyBatchDate}
+                  NEXT 7 DAYS
                 </span>
-                {isDailyMintsLive && (
+                {!isRafflesLoading && (
                   <span className="text-[10px] font-mono text-[#34D399] bg-[#10B981]/10 px-2 py-0.5 rounded-full border border-[#10B981]/25">
                     SYNCED LIVE
                   </span>
@@ -570,84 +567,38 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
-                    DAILY MINTS SEQUENCE
+                    TESSERA MINT CALENDAR
                   </h2>
                   <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
-                    Daily mint drops fetched from our Discord #daily-mints channel and ordered sequentially from #01 onward.
+                    Live entry windows from Tessera, ordered by their closing time. No Discord bot is required.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => syncMints(true)}
-                    disabled={isDailyMintsSyncing}
+                    onClick={() => refreshRaffles()}
+                    disabled={isRafflesRefreshing}
                     className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                    title="Force refresh Daily Mints from Discord #daily-mints"
+                    title="Refresh the Tessera mint calendar"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 text-[#38BDF8] ${
-                        isDailyMintsSyncing ? 'animate-spin' : ''
+                        isRafflesRefreshing ? 'animate-spin' : ''
                       }`}
                     />
-                    <span>{isDailyMintsSyncing ? 'SYNCING...' : 'SYNC NOW'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowChannelConfig(!showChannelConfig)}
-                    className="p-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#A8A8A5] hover:text-white transition-colors cursor-pointer"
-                    title="Configure Discord #daily-mints Channel ID"
-                  >
-                    <Info className="w-4 h-4" />
+                    <span>{isRafflesRefreshing ? 'SYNCING...' : 'REFRESH'}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Optional Channel ID Config Input */}
-            {showChannelConfig && (
-              <form
-                onSubmit={handleCustomChannelSync}
-                className="p-3.5 rounded-xl bg-[#0B0B0C] border border-[#26262B] space-y-2 animate-in fade-in"
-              >
-                <div className="text-xs font-mono text-white font-semibold flex items-center gap-2">
-                  <Radio className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  <span>Daily Mints Channel Sync Settings</span>
-                </div>
-                <p className="text-[11px] font-sans text-[#888885]">
-                  Currently synced to channel ID{' '}
-                  <strong className="text-white font-mono">{dailyMintsChannel.channelId}</strong>{' '}
-                  ({dailyMintsChannel.channelName}).
-                  {dailyMintsSyncedAt && (
-                    <span> Last synced: {new Date(dailyMintsSyncedAt).toLocaleString()}.</span>
-                  )}
-                </p>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    value={customChannelInput}
-                    onChange={(e) => setCustomChannelInput(e.target.value)}
-                    placeholder="Enter Discord Channel ID (e.g. 1510205687886647317)"
-                    className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-[#141416] border border-[#2B2D31] text-base sm:text-xs font-mono text-white placeholder:text-[#555558] focus:outline-none focus:border-[#38BDF8]"
-                  />
-                  <button
-                    type="submit"
-                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#38BDF8] text-black font-mono text-xs font-bold hover:bg-[#0ea5e9] transition-colors cursor-pointer"
-                  >
-                    SYNC NOW
-                  </button>
-                </div>
-              </form>
-            )}
-
             {/* Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
               {[
-                { id: 'ALL', label: `ALL IN SEQUENCE (${sortedDailyMints.length})` },
-                { id: 'FREE', label: 'FREE MINT' },
-                { id: 'WL', label: 'WL / AL' },
-                { id: 'TODAY', label: 'TODAY' },
+                { id: 'ALL', label: `ALL LIVE (${sortedDailyMints.length})` },
+                { id: 'TODAY', label: 'ENDING TODAY' },
+                { id: 'ENDING', label: 'ENDING IN 24H' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -663,11 +614,11 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               ))}
             </div>
 
-            {/* Sequenced Daily Mints List */}
-            {isDailyMintsSyncing && sortedDailyMints.length === 0 ? (
+            {/* Tessera calendar list */}
+            {isRafflesLoading && sortedDailyMints.length === 0 ? (
               <div className="p-12 text-center text-xs font-mono text-[#888885] space-y-3">
                 <div className="w-8 h-8 mx-auto border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
-                <p>Syncing daily mints in sequence from #daily-mints...</p>
+                <p>Syncing live mint dates from Tessera...</p>
               </div>
             ) : filteredDailyMints.length === 0 ? (
               <div className="p-8 rounded-xl bg-[#0B0B0C] border border-[#242428] text-center space-y-3">
@@ -675,33 +626,20 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 <div className="text-white font-bold text-sm">
                   {sortedDailyMints.length > 0
                     ? 'No mints match this filter.'
-                    : isDailyMintsBotConfigured
-                    ? 'No mints posted in the latest daily #daily-mints batch yet.'
-                    : '#daily-mints Channel Connected — Awaiting Discord Bot Read Token'}
+                    : 'No active Tessera mints are currently scheduled.'}
                 </div>
                 <p className="text-xs font-sans text-[#888885] max-w-lg mx-auto leading-relaxed">
-                  {isDailyMintsBotConfigured
-                    ? `Channel ${dailyMintsChannel.channelId} (#daily-mints) is synced daily. New entries posted in Discord will automatically appear here in sequence (#01, #02, #03...).`
-                    : `Your #daily-mints webhook resolved to Discord channel ${dailyMintsChannel.channelId}. Because Discord webhooks only send messages and cannot list channel message history, add DISCORD_BOT_TOKEN with Read Message History permission in server Secrets to stream daily mint posts in sequence.`}
+                  Tessera has no active raffle entries for Alpha Collective right now. This calendar refreshes automatically when a Tessera mint becomes available.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => syncMints(true)}
+                    onClick={() => refreshRaffles()}
                     className="px-3.5 py-2 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white text-xs font-mono font-semibold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    RETRY DAILY SYNC
+                    REFRESH CALENDAR
                   </button>
-                  <a
-                    href={`https://discord.com/channels/${dailyMintsChannel.guildId}/${dailyMintsChannel.channelId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#38BDF8] text-black text-xs font-mono font-bold hover:bg-[#0ea5e9] transition-colors"
-                  >
-                    OPEN #DAILY-MINTS ON DISCORD
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
                 </div>
               </div>
             ) : (
@@ -711,12 +649,12 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                     key={item.id}
                     className="p-5 rounded-xl bg-[#0E0E10] border border-[#2B2D31] hover:border-[#38BDF8]/40 transition-all space-y-4"
                   >
-                    {/* Top: Sequence Badge, Title & Metadata */}
+                    {/* Top: Closing date, title & Tessera metadata */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <div className="w-11 h-11 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/35 text-[#38BDF8] font-mono font-bold text-sm flex flex-col items-center justify-center shrink-0">
-                          <span className="text-[9px] text-[#38BDF8]/70 leading-none">SEQ</span>
-                          <span>#{String(item.sequence).padStart(2, '0')}</span>
+                          <span className="text-[9px] text-[#38BDF8]/70 leading-none">ENDS</span>
+                          <span>{new Date(item.endAt).getDate()}</span>
                         </div>
 
                         <div>
@@ -779,7 +717,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                     {/* Action Footer */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C21] text-xs font-mono">
                       <span className="text-[11px] text-[#888885]">
-                        Posted {new Date(item.postedAt).toLocaleString()}
+                        Opens {new Date(item.postedAt).toLocaleString()}
                       </span>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -801,7 +739,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                             rel="noopener noreferrer"
                             className="px-3.5 py-1.5 rounded-lg bg-[#38BDF8] hover:bg-[#0ea5e9] text-black text-xs font-mono font-bold flex items-center gap-1 transition-all shadow-[0_0_12px_rgba(56,189,248,0.25)]"
                           >
-                            <span>MINT LINK</span>
+                            <span>OPEN ON TESSERA</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
@@ -1151,3 +1089,4 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     </div>
   );
 };
+
