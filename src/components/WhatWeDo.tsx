@@ -23,23 +23,30 @@ import { useTesseraRaffles } from '../hooks/useTesseraRaffles';
 import { useDiscordDailyMints } from '../hooks/useDiscordDailyMints';
 import { useCryptoMarkets } from '../hooks/useCryptoMarkets';
 
+function safeFixed(val: unknown, digits = 2, fallback = '0.00'): string {
+  const n = Number(val);
+  return Number.isFinite(n) ? n.toFixed(digits) : fallback;
+}
+
 function formatUsdCompact(num: number): string {
-  if (!Number.isFinite(num) || num <= 0) return '$0';
-  if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
-  if (num >= 1e9) return `$${(num / 1e9).toFixed(1)}B`;
-  if (num >= 1e6) return `$${(num / 1e6).toFixed(1)}M`;
-  return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  const n = Number(num);
+  if (!Number.isFinite(n) || n <= 0) return '$0';
+  if (n >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 }
 
 function formatSpotPrice(price: number): string {
-  if (!Number.isFinite(price)) return '$0.00';
-  if (price >= 1000) {
-    return `$${price.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  const n = Number(price);
+  if (!Number.isFinite(n)) return '$0.00';
+  if (n >= 1000) {
+    return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
   }
-  if (price >= 1) {
-    return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (n >= 1) {
+    return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
-  return `$${price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
 }
 
 interface WhatWeDoProps {
@@ -193,7 +200,10 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                   <ShieldCheck className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
                   <span className="truncate">
                     {tessera.activeRaffles.length > 0
-                      ? `Active: ${tessera.activeRaffles.map((r) => r.title).join(' & ')}`
+                      ? `Active: ${tessera.activeRaffles
+                          .filter(Boolean)
+                          .map((r) => String(r.title || 'Raffle'))
+                          .join(' & ')}`
                       : 'Tessera Discord Raffles Synced'}
                   </span>
                 </span>
@@ -351,7 +361,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
               <div className="flex items-center justify-between text-[11px] font-mono border-b border-[#1A1A1F] pb-2">
                 <span className="text-white font-semibold flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5 text-[#38BDF8]" />
-                  Discord Feed: #{(dailyMints.channel?.channelName || 'daily-mints').replace('#', '')}
+                  Discord Feed: #{String(dailyMints.channel?.channelName || 'daily-mints').replace('#', '')}
                 </span>
                 {dailyMints.liveConnected ? (
                   <span className="text-[10px] text-[#34D399] flex items-center gap-1 font-bold">
@@ -527,7 +537,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                 {cryptoMarkets.globalStats && (
                   <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#8B5CF6]/10 text-[#A78BFA] border border-[#8B5CF6]/25 text-[10px] font-mono">
                     <Activity className="w-3 h-3 text-[#A78BFA]" />
-                    BTC {cryptoMarkets.globalStats.btcDominance.toFixed(1)}% DOM
+                    BTC {safeFixed(cryptoMarkets.globalStats.btcDominance, 1, '0.0')}% DOM
                   </span>
                 )}
 
@@ -567,16 +577,28 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
               {cryptoMarkets.coins.length > 0 ? (
                 <div className="space-y-2 text-[10px] font-mono">
                   {cryptoMarkets.coins
-                    .filter((c) => !['USDT', 'USDC', 'FDUSD', 'DAI'].includes(c.symbol))
+                    .filter((c) => c && !['USDT', 'USDC', 'FDUSD', 'DAI'].includes(String(c.symbol || '').toUpperCase()))
                     .slice(0, 3)
                     .map((coin) => {
-                      const isPos = coin.priceChangePercentage24h >= 0;
-                      const range = coin.high24h - coin.low24h;
+                      const pct24h = Number.isFinite(Number(coin.priceChangePercentage24h))
+                        ? Number(coin.priceChangePercentage24h)
+                        : 0;
+                      const currentPrice = Number.isFinite(Number(coin.currentPrice))
+                        ? Number(coin.currentPrice)
+                        : 0;
+                      const high24h = Number.isFinite(Number(coin.high24h))
+                        ? Number(coin.high24h)
+                        : currentPrice;
+                      const low24h = Number.isFinite(Number(coin.low24h))
+                        ? Number(coin.low24h)
+                        : currentPrice;
+                      const isPos = pct24h >= 0;
+                      const range = high24h - low24h;
                       const rawPct =
                         range > 0
-                          ? ((coin.currentPrice - coin.low24h) / range) * 100
+                          ? ((currentPrice - low24h) / range) * 100
                           : 50;
-                      const markerPct = Math.min(Math.max(rawPct, 4), 96);
+                      const markerPct = Math.min(Math.max(Number.isFinite(rawPct) ? rawPct : 50, 4), 96);
 
                       return (
                         <div
@@ -602,7 +624,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
 
                             <div className="flex items-center gap-2 shrink-0 tabular-nums">
                               <span className="text-white font-bold text-xs">
-                                {formatSpotPrice(coin.currentPrice)}
+                                {formatSpotPrice(currentPrice)}
                               </span>
                               <span
                                 className={`px-1.5 py-0.5 rounded font-bold text-[10px] ${
@@ -612,7 +634,7 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
                                 }`}
                               >
                                 {isPos ? '+' : ''}
-                                {coin.priceChangePercentage24h.toFixed(2)}%
+                                {safeFixed(pct24h, 2)}%
                               </span>
                             </div>
                           </div>
@@ -990,11 +1012,16 @@ export const WhatWeDo: React.FC<WhatWeDoProps> = ({
         </div>
       )}
 
-      {/* Interactive Pillar Detail Modal */}
-      <PillarDetailModal
-        pillar={activePillarModal}
-        onClose={() => setActivePillarModal(null)}
-      />
+      {/* Interactive Pillar Detail Modal (mounted only when open, sharing live feed state) */}
+      {activePillarModal && (
+        <PillarDetailModal
+          pillar={activePillarModal}
+          onClose={() => setActivePillarModal(null)}
+          tesseraState={tessera}
+          dailyMintsState={dailyMints}
+          cryptoMarketsState={cryptoMarkets}
+        />
+      )}
     </section>
   );
 };

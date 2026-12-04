@@ -13,6 +13,7 @@ import { Footer } from './components/Footer';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { ScrollFadeIn } from './components/ScrollFadeIn';
 import { JoinAlphaApplicationPage } from './components/JoinAlphaApplicationPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 import { NavigationTab } from './types';
 
@@ -221,7 +222,9 @@ export default function App() {
             </ScrollFadeIn>
 
             <ScrollFadeIn>
-              <WhatWeDo openRafflesSignal={openRafflesSignal} />
+              <ErrorBoundary compact sectionName="WHAT WE DO — LIVE FEEDS">
+                <WhatWeDo openRafflesSignal={openRafflesSignal} />
+              </ErrorBoundary>
             </ScrollFadeIn>
 
             <ScrollFadeIn>
@@ -229,7 +232,9 @@ export default function App() {
             </ScrollFadeIn>
 
             <ScrollFadeIn>
-              <TeamSection />
+              <ErrorBoundary compact sectionName="TEAM">
+                <TeamSection />
+              </ErrorBoundary>
             </ScrollFadeIn>
 
             <ScrollFadeIn>

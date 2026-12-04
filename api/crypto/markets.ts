@@ -53,6 +53,95 @@ function downsampleSparkline(prices: unknown, targetPoints = 24): number[] {
   return out;
 }
 
+let warmCache: {
+  limit: number;
+  fetchedAtMs: number;
+  payload: {
+    ok: true;
+    source: string;
+    coins: CryptoMarketCoin[];
+    globalStats: CryptoGlobalStats | null;
+    syncedAt: string;
+  };
+} | null = null;
+
+const WARM_TTL_MS = 60 * 1000;
+
+async function fetchFromCoinPaprika(limit: number): Promise<{
+  coins: CryptoMarketCoin[];
+  globalStats: CryptoGlobalStats | null;
+}> {
+  const [tickersRes, globalRes] = await Promise.all([
+    fetch(`https://api.coinpaprika.com/v1/tickers?limit=${limit}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'AlphaCollectiveApp/1.0' },
+      signal: AbortSignal.timeout(8000),
+    }),
+    fetch('https://api.coinpaprika.com/v1/global', {
+      headers: { Accept: 'application/json', 'User-Agent': 'AlphaCollectiveApp/1.0' },
+      signal: AbortSignal.timeout(8000),
+    }).catch(() => null),
+  ]);
+
+  if (!tickersRes.ok) {
+    throw new Error(`CoinPaprika tickers returned HTTP ${tickersRes.status}`);
+  }
+
+  const rawTickers = await tickersRes.json();
+  const coins: CryptoMarketCoin[] = (Array.isArray(rawTickers) ? rawTickers : [])
+    .slice(0, limit)
+    .map((t: any) => {
+      const q = t?.quotes?.USD || {};
+      const price = Number(q.price || 0);
+      const pct24h = Number(q.percent_change_24h || 0);
+      const pct1h = Number(q.percent_change_1h || 0);
+      const pct6h = Number(q.percent_change_6h || 0);
+      const pct12h = Number(q.percent_change_12h || 0);
+      const prev24h = pct24h !== -100 ? price / (1 + pct24h / 100) : price;
+      const spreadPad = Math.max(Math.abs(price - prev24h) * 0.25, price * 0.008);
+      const low24h = Math.max(0, Math.min(price, prev24h) - spreadPad);
+      const high24h = Math.max(price, prev24h) + spreadPad;
+      const paprikaId = String(t.id || '');
+      const sparkPts = [pct12h, pct6h, pct1h, 0].map((p) =>
+        p !== -100 ? price / (1 + p / 100) : price
+      );
+
+      return {
+        id: paprikaId,
+        rank: Number(t.rank || 0),
+        symbol: String(t.symbol || '').toUpperCase(),
+        name: String(t.name || ''),
+        image: paprikaId ? `https://static.coinpaprika.com/coin/${paprikaId}/logo.png` : '',
+        currentPrice: price,
+        high24h,
+        low24h,
+        priceChange24h: price - prev24h,
+        priceChangePercentage24h: pct24h,
+        marketCap: Number(q.market_cap || 0),
+        volume24h: Number(q.volume_24h || 0),
+        circulatingSupply: Number(t.total_supply || 0),
+        ath: Number(q.ath_price || price),
+        athChangePercentage: Number(q.percent_from_price_ath || 0),
+        sparkline7d: sparkPts,
+        lastUpdated: String(t.last_updated || new Date().toISOString()),
+      };
+    });
+
+  let globalStats: CryptoGlobalStats | null = null;
+  if (globalRes && globalRes.ok) {
+    const g = await globalRes.json();
+    if (g) {
+      globalStats = {
+        totalMarketCapUsd: Number(g.market_cap_usd || 0),
+        totalVolume24hUsd: Number(g.volume_24h_usd || 0),
+        btcDominance: Number(g.bitcoin_dominance_percentage || 0),
+        marketCapChange24hPct: Number(g.market_cap_change_24h || 0),
+      };
+    }
+  }
+
+  return { coins, globalStats };
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -69,6 +158,18 @@ export default async function handler(req: any, res: any) {
 
   const rawLimit = Number(req.query?.limit || 12);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.round(rawLimit), 1), 20) : 12;
+  const forceRefresh = req.query?.refresh === '1' || req.query?.refresh === 'true';
+
+  if (
+    !forceRefresh &&
+    warmCache &&
+    warmCache.limit === limit &&
+    Date.now() - warmCache.fetchedAtMs < WARM_TTL_MS
+  ) {
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    res.status(200).json(warmCache.payload);
+    return;
+  }
 
   try {
     const [marketsRes, globalRes] = await Promise.all([
@@ -116,7 +217,7 @@ export default async function handler(req: any, res: any) {
       lastUpdated: String(c.last_updated || new Date().toISOString()),
     }));
 
-    let globalStats: CryptoGlobalStats | null = null;
+    let globalStats: CryptoGlobalStats | null = warmCache?.payload.globalStats || null;
     if (globalRes && globalRes.ok) {
       const globalJson = await globalRes.json();
       const d = globalJson?.data;
@@ -130,20 +231,43 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    res.status(200).json({
-      ok: true,
+    const payload = {
+      ok: true as const,
       source: 'coingecko',
       coins,
       globalStats,
       syncedAt: new Date().toISOString(),
-    });
-  } catch (err: any) {
-    res.status(502).json({
-      ok: false,
-      error: err?.message || 'Unable to fetch live cryptocurrency market data',
-      coins: [],
-      globalStats: null,
-      syncedAt: new Date().toISOString(),
-    });
+    };
+    warmCache = { limit, fetchedAtMs: Date.now(), payload };
+
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+    res.status(200).json(payload);
+  } catch (cgErr: any) {
+    try {
+      const paprika = await fetchFromCoinPaprika(limit);
+      const payload = {
+        ok: true as const,
+        source: 'coinpaprika',
+        coins: paprika.coins,
+        globalStats: paprika.globalStats,
+        syncedAt: new Date().toISOString(),
+      };
+      warmCache = { limit, fetchedAtMs: Date.now(), payload };
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      res.status(200).json(payload);
+    } catch (fallbackErr: any) {
+      if (warmCache && warmCache.payload.coins.length > 0) {
+        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=300');
+        res.status(200).json(warmCache.payload);
+        return;
+      }
+      res.status(502).json({
+        ok: false,
+        error: fallbackErr?.message || cgErr?.message || 'Unable to fetch live cryptocurrency market data',
+        coins: [],
+        globalStats: null,
+        syncedAt: new Date().toISOString(),
+      });
+    }
   }
 }

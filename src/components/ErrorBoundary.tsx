@@ -3,6 +3,8 @@ import React, { Component, ErrorInfo, ReactNode } from 'react';
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  compact?: boolean;
+  sectionName?: string;
 }
 
 interface State {
@@ -13,6 +15,7 @@ interface State {
 export class ErrorBoundary extends Component<Props, State> {
   public props: Props;
   public state: State;
+  declare public setState: (state: Partial<State>) => void;
 
   constructor(props: Props) {
     super(props);
@@ -31,6 +34,10 @@ export class ErrorBoundary extends Component<Props, State> {
     console.error('[ALPHA COLLECTIVE] Uncaught application error caught by boundary:', error, errorInfo);
   }
 
+  private handleReset = () => {
+    this.setState({ hasError: false, error: null });
+  };
+
   private handleReload = () => {
     window.location.reload();
   };
@@ -39,6 +46,31 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;
+      }
+
+      if (this.props.compact) {
+        return (
+          <div className="bg-[#0B0B0C] text-[#F5F5F3] py-12 px-4 border-b border-[#29292B] select-none font-sans">
+            <div className="max-w-md mx-auto bg-[#141416] border border-[#222226] rounded-2xl p-6 text-center space-y-3 shadow-[0_10px_35px_rgba(0,0,0,0.5)]">
+              <div className="w-10 h-10 rounded-xl bg-[#D71920]/15 border border-[#D71920]/30 text-[#EF4444] flex items-center justify-center mx-auto text-base font-mono font-bold">
+                !
+              </div>
+              <h3 className="text-base font-bold uppercase tracking-wide text-white">
+                {this.props.sectionName || 'LIVE FEED SYNC'}
+              </h3>
+              <p className="text-xs text-[#888885] leading-relaxed">
+                A temporary render glitch occurred while syncing this section.
+              </p>
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="w-full py-2.5 px-5 rounded-xl bg-[#D71920] hover:bg-[#B9151B] text-white font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                RETRY SECTION
+              </button>
+            </div>
+          </div>
+        );
       }
 
       return (
@@ -53,12 +85,22 @@ export class ErrorBoundary extends Component<Props, State> {
             <p className="text-xs sm:text-sm text-[#888885] leading-relaxed">
               A temporary render glitch occurred while syncing live feeds. Your session is safe.
             </p>
-            <button
-              onClick={this.handleReload}
-              className="mt-2 w-full py-3 px-6 rounded-xl bg-[#D71920] hover:bg-[#B9151B] text-white font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              RELOAD WEBSITE
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="flex-1 py-3 px-4 rounded-xl bg-[#1E1F24] hover:bg-[#27272E] border border-[#2E2E36] text-white font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                TRY AGAIN
+              </button>
+              <button
+                type="button"
+                onClick={this.handleReload}
+                className="flex-1 py-3 px-4 rounded-xl bg-[#D71920] hover:bg-[#B9151B] text-white font-sans font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                RELOAD WEBSITE
+              </button>
+            </div>
           </div>
         </div>
       );

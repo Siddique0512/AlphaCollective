@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 export interface DailyMintItem {
   id: string;
@@ -50,6 +50,45 @@ const DEFAULT_CHANNEL: DailyMintsChannelMeta = {
   topic: 'Daily mint schedule & allowlist drops synced in sequence from #daily-mints',
 };
 
+const normalizeChannelMeta = (raw: any, fallbackId: string): DailyMintsChannelMeta => {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_CHANNEL, channelId: fallbackId || DEFAULT_CHANNEL.channelId };
+  }
+  return {
+    channelId: String(raw.channelId || fallbackId || DEFAULT_CHANNEL.channelId),
+    channelName: String(raw.channelName || DEFAULT_CHANNEL.channelName),
+    guildId: String(raw.guildId || DEFAULT_CHANNEL.guildId),
+    guildName: String(raw.guildName || DEFAULT_CHANNEL.guildName),
+    topic: String(raw.topic || DEFAULT_CHANNEL.topic),
+  };
+};
+
+const normalizeMintItem = (raw: any, idx: number): DailyMintItem | null => {
+  if (!raw || typeof raw !== 'object') return null;
+  const seqNum = Number(raw.sequence);
+  const sequence = Number.isFinite(seqNum) && seqNum > 0 ? seqNum : idx + 1;
+  const authorObj = raw.author && typeof raw.author === 'object' ? raw.author : {};
+  return {
+    id: String(raw.id || `mint-${sequence}-${idx}`),
+    sequence,
+    title: String(raw.title || `Daily Mint #${sequence}`),
+    chain: String(raw.chain || 'Multi-Chain'),
+    mintPrice: String(raw.mintPrice || 'TBA'),
+    supply: String(raw.supply || 'TBA'),
+    mintTime: String(raw.mintTime || 'TBA'),
+    status: String(raw.status || 'TODAY'),
+    postedAt: String(raw.postedAt || new Date().toISOString()),
+    notes: String(raw.notes || ''),
+    officialUrl: typeof raw.officialUrl === 'string' ? raw.officialUrl : undefined,
+    discordMessageUrl: String(raw.discordMessageUrl || ''),
+    author: {
+      name: String(authorObj.name || 'Alpha Team'),
+      handle: String(authorObj.handle || 'alphacollective'),
+      avatar: String(authorObj.avatar || '/assets/team/NFTGuroETH.jpg'),
+    },
+  };
+};
+
 const DAILY_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const ROLLOVER_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
@@ -70,11 +109,15 @@ export const useDiscordDailyMints = (initialChannelId?: string): DailyMintsState
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const channelIdRef = useRef(channel.channelId);
+  channelIdRef.current = channel.channelId;
+  const lastRolloverUtcRef = useRef(new Date().toISOString().slice(0, 10));
+
   const syncMints = useCallback(
     async (forceRefresh = false, channelIdOverride?: string) => {
       setIsSyncing(true);
       setError(null);
-      const targetChannel = (channelIdOverride || channel.channelId).trim();
+      const targetChannel = String(channelIdOverride || channelIdRef.current).trim();
 
       try {
         const params = new URLSearchParams();
@@ -90,26 +133,34 @@ export const useDiscordDailyMints = (initialChannelId?: string): DailyMintsState
           throw new Error(`HTTP ${res.status}`);
         }
 
-        const data = await res.json();
-        if (data?.channel) {
-          setChannel(data.channel);
+        const data = await res.json().catch(() => null);
+        if (!data || typeof data !== 'object') {
+          throw new Error('Invalid daily-mints response');
         }
-        setMints(Array.isArray(data?.mints) ? data.mints : []);
-        setLiveConnected(Boolean(data?.liveConnected));
-        setWebhookConfigured(Boolean(data?.webhookConfigured));
-        setWebhookConnected(Boolean(data?.webhookConnected));
-        setBotConfigured(Boolean(data?.botConfigured));
-        if (data?.dailyBatchDate) {
+        setChannel(normalizeChannelMeta(data.channel, targetChannel));
+        const normalizedMints = Array.isArray(data.mints)
+          ? data.mints
+              .map((m: any, idx: number) => normalizeMintItem(m, idx))
+              .filter((m: DailyMintItem | null): m is DailyMintItem => m !== null)
+          : [];
+        setMints(normalizedMints);
+        setLiveConnected(Boolean(data.liveConnected));
+        setWebhookConfigured(Boolean(data.webhookConfigured));
+        setWebhookConnected(Boolean(data.webhookConnected));
+        setBotConfigured(Boolean(data.botConfigured));
+        if (data.dailyBatchDate) {
           setDailyBatchDate(String(data.dailyBatchDate));
         }
-        setSyncedAt(data?.syncedAt || new Date().toISOString());
+        setSyncedAt(
+          typeof data.syncedAt === 'string' ? data.syncedAt : new Date().toISOString()
+        );
       } catch (err: any) {
         setError(err?.message || 'Unable to sync #daily-mints feed');
       } finally {
         setIsSyncing(false);
       }
     },
-    [channel.channelId]
+    []
   );
 
   // Initial daily fetch on mount + daily auto-refresh + UTC day-rollover check
@@ -122,7 +173,8 @@ export const useDiscordDailyMints = (initialChannelId?: string): DailyMintsState
 
     const rolloverCheck = setInterval(() => {
       const todayUtc = new Date().toISOString().slice(0, 10);
-      if (todayUtc !== dailyBatchDate) {
+      if (todayUtc !== lastRolloverUtcRef.current) {
+        lastRolloverUtcRef.current = todayUtc;
         syncMints(true);
       }
     }, ROLLOVER_CHECK_INTERVAL_MS);
@@ -131,7 +183,7 @@ export const useDiscordDailyMints = (initialChannelId?: string): DailyMintsState
       clearInterval(dailyTimer);
       clearInterval(rolloverCheck);
     };
-  }, [syncMints, dailyBatchDate]);
+  }, [syncMints]);
 
   return {
     mints,

@@ -467,9 +467,14 @@ async function startServer() {
     const urlMatch = text.match(/https?:\/\/[^\s)>]+/i);
     return urlMatch ? sanitizeDailyMintUrl(urlMatch[0]) : void 0;
   };
+  const safeIsoDate = (rawTs) => {
+    if (!rawTs) return null;
+    const d = new Date(String(rawTs));
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  };
   const parseDailyMintsFromMessages = (messages, guildId, channelId) => {
     const validMessages = (Array.isArray(messages) ? messages : []).filter(
-      (m) => m && (String(m.content || "").trim() || Array.isArray(m.embeds) && m.embeds.length > 0)
+      (m) => m && safeIsoDate(m.timestamp) !== null && (String(m.content || "").trim() || Array.isArray(m.embeds) && m.embeds.length > 0)
     ).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
     if (validMessages.length === 0) {
       return {
@@ -482,11 +487,9 @@ async function startServer() {
       const ts = new Date(m.timestamp).getTime();
       return !Number.isNaN(ts) && nowMs - ts <= 24 * 60 * 60 * 1e3;
     });
-    const latestMessageDate = new Date(
-      validMessages[validMessages.length - 1].timestamp
-    ).toISOString().slice(0, 10);
+    const latestMessageDate = (safeIsoDate(validMessages[validMessages.length - 1].timestamp) || (/* @__PURE__ */ new Date()).toISOString()).slice(0, 10);
     const selectedMessages = last24h.length > 0 ? last24h : validMessages.filter(
-      (m) => new Date(m.timestamp).toISOString().slice(0, 10) === latestMessageDate
+      (m) => (safeIsoDate(m.timestamp) || "").slice(0, 10) === latestMessageDate
     );
     const mints = [];
     let seq = 1;
@@ -663,12 +666,25 @@ async function startServer() {
     const channelId = hasQueryOverride ? rawChannelQuery : DEFAULT_DAILY_MINTS_CHANNEL_ID;
     const forceRefresh = req.query.refresh === "1" || req.query.refresh === "true";
     const todayUtc = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-    if (!forceRefresh && dailyMintsCache && dailyMintsCache.channelId === channelId && dailyMintsCache.fetchedUtcDate === todayUtc && Date.now() - dailyMintsCache.fetchedAtMs < DAILY_MINTS_TTL_MS) {
-      res.json(dailyMintsCache.payload);
-      return;
+    try {
+      if (!forceRefresh && dailyMintsCache && dailyMintsCache.channelId === channelId && dailyMintsCache.fetchedUtcDate === todayUtc && Date.now() - dailyMintsCache.fetchedAtMs < DAILY_MINTS_TTL_MS) {
+        res.json(dailyMintsCache.payload);
+        return;
+      }
+      const payload = await fetchAndBuildDailyMints(channelId, hasQueryOverride);
+      res.json(payload);
+    } catch (err) {
+      console.error("Error building daily mints feed:", err);
+      if (dailyMintsCache?.payload) {
+        res.json(dailyMintsCache.payload);
+        return;
+      }
+      res.status(500).json({
+        ok: false,
+        error: err?.message || "Failed to sync daily mints feed",
+        mints: []
+      });
     }
-    const payload = await fetchAndBuildDailyMints(channelId, hasQueryOverride);
-    res.json(payload);
   });
   let cryptoMarketsCache = null;
   const CRYPTO_MARKETS_TTL_MS = 60 * 1e3;
@@ -694,6 +710,11 @@ async function startServer() {
       out.push(nums[Math.round(i * step)]);
     }
     return out;
+  };
+  const toFiniteCryptoNumber = (val, fallback = 0) => {
+    if (val === null || val === void 0 || val === "") return fallback;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
   };
   app.get("/api/crypto/markets", async (req, res) => {
     const rawLimit = Number(req.query?.limit || 12);
@@ -727,35 +748,38 @@ async function startServer() {
         throw new Error(`CoinGecko markets returned HTTP ${marketsRes.status}`);
       }
       const rawCoins = await marketsRes.json();
-      const coins = (Array.isArray(rawCoins) ? rawCoins : []).map((c) => ({
-        id: String(c.id || ""),
-        rank: Number(c.market_cap_rank || 0),
-        symbol: String(c.symbol || "").toUpperCase(),
-        name: String(c.name || ""),
-        image: sanitizeCryptoHttpsUrl(c.image),
-        currentPrice: Number(c.current_price || 0),
-        high24h: Number(c.high_24h ?? c.current_price ?? 0),
-        low24h: Number(c.low_24h ?? c.current_price ?? 0),
-        priceChange24h: Number(c.price_change_24h || 0),
-        priceChangePercentage24h: Number(c.price_change_percentage_24h || 0),
-        marketCap: Number(c.market_cap || 0),
-        volume24h: Number(c.total_volume || 0),
-        circulatingSupply: Number(c.circulating_supply || 0),
-        ath: Number(c.ath || 0),
-        athChangePercentage: Number(c.ath_change_percentage || 0),
-        sparkline7d: downsampleCryptoSparkline(c.sparkline_in_7d?.price, 24),
-        lastUpdated: String(c.last_updated || (/* @__PURE__ */ new Date()).toISOString())
-      }));
+      const coins = (Array.isArray(rawCoins) ? rawCoins : []).filter((c) => c && typeof c === "object").map((c, idx) => {
+        const currentPrice = toFiniteCryptoNumber(c.current_price, 0);
+        return {
+          id: String(c.id || `coin-${idx}`),
+          rank: toFiniteCryptoNumber(c.market_cap_rank, idx + 1),
+          symbol: String(c.symbol || "").toUpperCase(),
+          name: String(c.name || ""),
+          image: sanitizeCryptoHttpsUrl(c.image),
+          currentPrice,
+          high24h: toFiniteCryptoNumber(c.high_24h, currentPrice),
+          low24h: toFiniteCryptoNumber(c.low_24h, currentPrice),
+          priceChange24h: toFiniteCryptoNumber(c.price_change_24h, 0),
+          priceChangePercentage24h: toFiniteCryptoNumber(c.price_change_percentage_24h, 0),
+          marketCap: toFiniteCryptoNumber(c.market_cap, 0),
+          volume24h: toFiniteCryptoNumber(c.total_volume, 0),
+          circulatingSupply: toFiniteCryptoNumber(c.circulating_supply, 0),
+          ath: toFiniteCryptoNumber(c.ath, currentPrice),
+          athChangePercentage: toFiniteCryptoNumber(c.ath_change_percentage, 0),
+          sparkline7d: downsampleCryptoSparkline(c.sparkline_in_7d?.price, 24),
+          lastUpdated: String(c.last_updated || (/* @__PURE__ */ new Date()).toISOString())
+        };
+      });
       let globalStats = cryptoMarketsCache?.payload.globalStats || null;
       if (globalRes && globalRes.ok) {
-        const globalJson = await globalRes.json();
+        const globalJson = await globalRes.json().catch(() => null);
         const d = globalJson?.data;
         if (d) {
           globalStats = {
-            totalMarketCapUsd: Number(d.total_market_cap?.usd || 0),
-            totalVolume24hUsd: Number(d.total_volume?.usd || 0),
-            btcDominance: Number(d.market_cap_percentage?.btc || 0),
-            marketCapChange24hPct: Number(d.market_cap_change_percentage_24h_usd || 0)
+            totalMarketCapUsd: toFiniteCryptoNumber(d.total_market_cap?.usd, 0),
+            totalVolume24hUsd: toFiniteCryptoNumber(d.total_volume?.usd, 0),
+            btcDominance: toFiniteCryptoNumber(d.market_cap_percentage?.btc, 0),
+            marketCapChange24hPct: toFiniteCryptoNumber(d.market_cap_change_percentage_24h_usd, 0)
           };
         }
       }
@@ -773,6 +797,76 @@ async function startServer() {
       };
       res.json(payload);
     } catch (err) {
+      try {
+        const [tickersRes, globalRes] = await Promise.all([
+          fetch(`https://api.coinpaprika.com/v1/tickers?limit=${limit}`, {
+            headers: { Accept: "application/json", "User-Agent": "AlphaCollectiveApp/1.0" },
+            signal: AbortSignal.timeout(8e3)
+          }),
+          fetch("https://api.coinpaprika.com/v1/global", {
+            headers: { Accept: "application/json", "User-Agent": "AlphaCollectiveApp/1.0" },
+            signal: AbortSignal.timeout(8e3)
+          }).catch(() => null)
+        ]);
+        if (tickersRes.ok) {
+          const rawTickers = await tickersRes.json();
+          const coins = (Array.isArray(rawTickers) ? rawTickers : []).filter((t) => t && typeof t === "object").slice(0, limit).map((t, idx) => {
+            const q = t?.quotes?.USD || {};
+            const price = toFiniteCryptoNumber(q.price, 0);
+            const pct24h = toFiniteCryptoNumber(q.percent_change_24h, 0);
+            const pct1h = toFiniteCryptoNumber(q.percent_change_1h, 0);
+            const pct6h = toFiniteCryptoNumber(q.percent_change_6h, 0);
+            const pct12h = toFiniteCryptoNumber(q.percent_change_12h, 0);
+            const prev24h = pct24h !== -100 ? price / (1 + pct24h / 100) : price;
+            const spreadPad = Math.max(Math.abs(price - prev24h) * 0.25, price * 8e-3);
+            const paprikaId = String(t.id || `coin-${idx}`);
+            return {
+              id: paprikaId,
+              rank: toFiniteCryptoNumber(t.rank, idx + 1),
+              symbol: String(t.symbol || "").toUpperCase(),
+              name: String(t.name || ""),
+              image: paprikaId ? `https://static.coinpaprika.com/coin/${paprikaId}/logo.png` : "",
+              currentPrice: price,
+              high24h: Math.max(price, prev24h) + spreadPad,
+              low24h: Math.max(0, Math.min(price, prev24h) - spreadPad),
+              priceChange24h: price - prev24h,
+              priceChangePercentage24h: pct24h,
+              marketCap: toFiniteCryptoNumber(q.market_cap, 0),
+              volume24h: toFiniteCryptoNumber(q.volume_24h, 0),
+              circulatingSupply: toFiniteCryptoNumber(t.total_supply, 0),
+              ath: toFiniteCryptoNumber(q.ath_price, price),
+              athChangePercentage: toFiniteCryptoNumber(q.percent_from_price_ath, 0),
+              sparkline7d: [pct12h, pct6h, pct1h, 0].map(
+                (p) => p !== -100 ? price / (1 + p / 100) : price
+              ),
+              lastUpdated: String(t.last_updated || (/* @__PURE__ */ new Date()).toISOString())
+            };
+          });
+          let globalStats = cryptoMarketsCache?.payload.globalStats || null;
+          if (globalRes && globalRes.ok) {
+            const g = await globalRes.json().catch(() => null);
+            if (g) {
+              globalStats = {
+                totalMarketCapUsd: toFiniteCryptoNumber(g.market_cap_usd, 0),
+                totalVolume24hUsd: toFiniteCryptoNumber(g.volume_24h_usd, 0),
+                btcDominance: toFiniteCryptoNumber(g.bitcoin_dominance_percentage, 0),
+                marketCapChange24hPct: toFiniteCryptoNumber(g.market_cap_change_24h, 0)
+              };
+            }
+          }
+          const payload = {
+            ok: true,
+            source: "coinpaprika",
+            coins,
+            globalStats,
+            syncedAt: (/* @__PURE__ */ new Date()).toISOString()
+          };
+          cryptoMarketsCache = { limit, fetchedAtMs: Date.now(), payload };
+          res.json(payload);
+          return;
+        }
+      } catch {
+      }
       if (cryptoMarketsCache && cryptoMarketsCache.payload.coins.length > 0) {
         res.json(cryptoMarketsCache.payload);
         return;
@@ -1467,8 +1561,14 @@ async function startServer() {
       averageReviewHours: 24
     });
   });
+  app.use("/api/*", (_req, res) => {
+    res.status(404).json({ error: "API endpoint not found" });
+  });
   const httpServer = http.createServer(app);
-  if (process.env.NODE_ENV !== "production") {
+  const distPath = path.join(__dirname, "dist");
+  const isBuiltEntry = path.basename(__filename) === "server.mjs" && fs.existsSync(path.join(distPath, "index.html"));
+  const isProduction = process.env.NODE_ENV === "production" || isBuiltEntry;
+  if (!isProduction) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: {
@@ -1480,7 +1580,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(__dirname, "dist");
     app.use(express.static(distPath));
     app.get("*", (_req, res) => {
       res.sendFile(path.join(distPath, "index.html"));

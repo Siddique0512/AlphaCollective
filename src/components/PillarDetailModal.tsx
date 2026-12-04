@@ -6,15 +6,20 @@ import {
   Sparkles,
   ExternalLink,
   RotateCcw,
+  Radio,
   Clock,
   Gift,
   RefreshCw,
+  Info,
 } from 'lucide-react';
 import {
-  useTesseraRaffles,
+  TesseraRafflesState,
 } from '../hooks/useTesseraRaffles';
 import {
-  useCryptoMarkets,
+  DailyMintsState,
+} from '../hooks/useDiscordDailyMints';
+import {
+  CryptoMarketsState,
   CryptoMarketCoin,
 } from '../hooks/useCryptoMarkets';
 
@@ -27,6 +32,21 @@ export type PillarType =
 interface PillarDetailModalProps {
   pillar: PillarType | null;
   onClose: () => void;
+  tesseraState: TesseraRafflesState;
+  dailyMintsState: DailyMintsState;
+  cryptoMarketsState: CryptoMarketsState;
+}
+
+function safeModalFixed(val: unknown, digits = 2, fallback = '0.00'): string {
+  const n = Number(val);
+  return Number.isFinite(n) ? n.toFixed(digits) : fallback;
+}
+
+function safeFormatDateTime(iso: unknown, mode: 'datetime' | 'time' = 'datetime'): string {
+  if (!iso || typeof iso !== 'string') return 'Recently';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'Recently';
+  return mode === 'time' ? d.toLocaleTimeString() : d.toLocaleString();
 }
 
 function formatCountdown(endAtIso: string, nowMs: number): string {
@@ -58,6 +78,9 @@ function formatCountdown(endAtIso: string, nowMs: number): string {
 export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
   pillar,
   onClose,
+  tesseraState,
+  dailyMintsState,
+  cryptoMarketsState,
 }) => {
   // 1. RAFFLES STATE (Tessera)
   const {
@@ -67,15 +90,26 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     isLoading: isRafflesLoading,
     isRefreshing: isRafflesRefreshing,
     refresh: refreshRaffles,
-  } = useTesseraRaffles();
+  } = tesseraState;
 
   const [raffleTab, setRaffleTab] = useState<'active' | 'ended'>('active');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // 2. DAILY MINTS STATE (Tessera calendar)
-  // A Discord webhook can send messages but cannot read channel history. The
-  // Tessera API already supplies the authoritative raffle schedule instead.
-  const [mintFilter, setMintFilter] = useState<'ALL' | 'TODAY' | 'ENDING'>('ALL');
+  // 2. DAILY MINTS STATE (Discord #daily-mints Daily Sequential Sync)
+  const {
+    mints: dailyMints,
+    channel: dailyMintsChannel,
+    liveConnected: isDailyMintsLive,
+    botConfigured: isDailyMintsBotConfigured,
+    dailyBatchDate,
+    isSyncing: isDailyMintsSyncing,
+    syncedAt: dailyMintsSyncedAt,
+    syncMints,
+  } = dailyMintsState;
+
+  const [mintFilter, setMintFilter] = useState<'ALL' | 'FREE' | 'WL' | 'TODAY'>('ALL');
+  const [customChannelInput, setCustomChannelInput] = useState('');
+  const [showChannelConfig, setShowChannelConfig] = useState(false);
 
   // 3. CRYPTO MARKETS STATE
   const {
@@ -86,7 +120,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     error: marketsError,
     syncedAt: marketsSyncedAt,
     refresh: refreshMarkets,
-  } = useCryptoMarkets(12);
+  } = cryptoMarketsState;
   const [marketSort, setMarketSort] = useState<'rank' | 'gainers' | 'losers' | 'volume'>('rank');
 
   // Live 1-second ticker for active raffle countdowns
@@ -108,6 +142,14 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [pillar, onClose]);
+
+  const handleCustomChannelSync = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (customChannelInput.trim()) {
+      syncMints(true, customChannelInput.trim());
+      setShowChannelConfig(false);
+    }
+  };
 
   const sortedMarketCoins = useMemo(() => {
     const list = [...marketCoins];
@@ -134,75 +176,57 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
 
   const displayedRaffles = raffleTab === 'active' ? activeRaffles : endedRaffles;
 
-  const dailyMints = useMemo(() =>
-    activeRaffles
-      .map((raffle, index) => ({
-        id: raffle.raffleId,
-        sequence: index + 1,
-        title: raffle.title || 'Tessera Raffle',
-        chain: raffle.requiredWalletType || 'Web3',
-        mintPrice: 'Tessera Entry',
-        supply: `${raffle.winnerCount || 1} slots`,
-        mintTime: raffle.endAt ? `Ends ${new Date(raffle.endAt).toLocaleString()}` : 'Live now',
-        status: 'LIVE NOW',
-        postedAt: raffle.startAt || raffle.createdAt,
-        notes: raffle.description || 'Open the Tessera listing for entry requirements and eligibility.',
-        officialUrl: raffle.raffleUrl,
-        discordMessageUrl: '',
-        author: {
-          name: raffle.teamName || 'Tessera',
-          handle: raffle.partnerXHandle || 'Tessera',
-          avatar: raffle.teamPfp || raffle.image || '/favicon.svg',
-        },
-        endAt: raffle.endAt,
-      }))
-      .sort((a, b) => new Date(a.endAt).getTime() - new Date(b.endAt).getTime()),
-    [activeRaffles]
-  );
-
-  const sortedDailyMints = dailyMints;
+  const sortedDailyMints = [...dailyMints].filter(Boolean).sort((a, b) => Number(a.sequence || 0) - Number(b.sequence || 0));
   const filteredDailyMints = sortedDailyMints.filter((item) => {
     if (mintFilter === 'ALL') return true;
-    if (mintFilter === 'TODAY') {
-      const today = new Date(nowMs).toDateString();
-      return new Date(item.endAt).toDateString() === today;
+    if (mintFilter === 'FREE') {
+      return (
+        item.status === 'FREE MINT' ||
+        String(item.mintPrice || '').toLowerCase().includes('free')
+      );
     }
-    if (mintFilter === 'ENDING') {
-      return new Date(item.endAt).getTime() - nowMs <= 24 * 60 * 60 * 1000;
+    if (mintFilter === 'WL') {
+      return item.status === 'WL / AL' || String(item.notes || '').toLowerCase().includes('wl');
+    }
+    if (mintFilter === 'TODAY') {
+      return String(item.postedAt || '').slice(0, 10) === dailyBatchDate || item.status === 'TODAY';
     }
     return true;
   });
 
   const isSafeExternalUrl = (url?: string): boolean => {
-    if (!url) return false;
+    if (!url || typeof url !== 'string') return false;
     return url.startsWith('https://') || url.startsWith('http://');
   };
 
   const formatModalUsdCompact = (num: number): string => {
-    if (!Number.isFinite(num) || num <= 0) return '—';
-    if (num >= 1e12) return `$${(num / 1e12).toFixed(2)}T`;
-    if (num >= 1e9) return `$${(num / 1e9).toFixed(2)}B`;
-    if (num >= 1e6) return `$${(num / 1e6).toFixed(1)}M`;
-    return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+    const n = Number(num);
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    if (n >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
+    if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+    if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+    return `$${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
   };
 
   const formatModalSpotPrice = (price: number): string => {
-    if (!Number.isFinite(price)) return '$0.00';
-    if (price >= 1000) {
-      return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const n = Number(price);
+    if (!Number.isFinite(n)) return '$0.00';
+    if (n >= 1000) {
+      return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
-    if (price >= 1) {
-      return `$${price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    if (n >= 1) {
+      return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
-    return `$${price.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+    return `$${n.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
   };
 
   const formatSupplyCompact = (supply: number, symbol: string): string => {
-    if (!Number.isFinite(supply) || supply <= 0) return '—';
-    if (supply >= 1e9) return `${(supply / 1e9).toFixed(2)}B ${symbol}`;
-    if (supply >= 1e6) return `${(supply / 1e6).toFixed(1)}M ${symbol}`;
-    if (supply >= 1e3) return `${(supply / 1e3).toFixed(1)}K ${symbol}`;
-    return `${supply.toFixed(0)} ${symbol}`;
+    const n = Number(supply);
+    if (!Number.isFinite(n) || n <= 0) return '—';
+    if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B ${symbol}`;
+    if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M ${symbol}`;
+    if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K ${symbol}`;
+    return `${n.toFixed(0)} ${symbol}`;
   };
 
   const renderCoinSparkline = (coin: CryptoMarketCoin) => {
@@ -539,7 +563,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
         )}
 
         {/* ============================================================== */}
-        {/* PILLAR 2: DAILY MINTS (Tessera Calendar)                       */}
+        {/* PILLAR 2: DAILY MINTS (Discord #daily-mints Sequenced Feed)    */}
         {/* ============================================================== */}
         {pillar === 'daily-mints' && (
           <div className="space-y-6">
@@ -552,12 +576,12 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 </span>
                 <span className="text-[11px] font-mono text-[#38BDF8] bg-[#0284C7]/10 px-2.5 py-0.5 rounded-full border border-[#0284C7]/25 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-ping" />
-                  SOURCE: TESSERA CALENDAR
+                  FEED: {dailyMintsChannel.channelName}
                 </span>
                 <span className="text-[10px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2 py-0.5 rounded-full border border-[#2B2D31]">
-                  NEXT 7 DAYS
+                  BATCH: {dailyBatchDate}
                 </span>
-                {!isRafflesLoading && (
+                {isDailyMintsLive && (
                   <span className="text-[10px] font-mono text-[#34D399] bg-[#10B981]/10 px-2 py-0.5 rounded-full border border-[#10B981]/25">
                     SYNCED LIVE
                   </span>
@@ -567,38 +591,84 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="text-3xl sm:text-4xl font-sans font-bold text-white uppercase tracking-tight">
-                    TESSERA MINT CALENDAR
+                    DAILY MINTS SEQUENCE
                   </h2>
                   <p className="mt-1 text-sm font-sans text-[#A8A8A5]">
-                    Live entry windows from Tessera, ordered by their closing time. No Discord bot is required.
+                    Daily mint drops fetched from our Discord #daily-mints channel and ordered sequentially from #01 onward.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => refreshRaffles()}
-                    disabled={isRafflesRefreshing}
+                    onClick={() => syncMints(true)}
+                    disabled={isDailyMintsSyncing}
                     className="px-3 py-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-xs font-mono text-[#E0E0DD] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
-                    title="Refresh the Tessera mint calendar"
+                    title="Force refresh Daily Mints from Discord #daily-mints"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 text-[#38BDF8] ${
-                        isRafflesRefreshing ? 'animate-spin' : ''
+                        isDailyMintsSyncing ? 'animate-spin' : ''
                       }`}
                     />
-                    <span>{isRafflesRefreshing ? 'SYNCING...' : 'REFRESH'}</span>
+                    <span>{isDailyMintsSyncing ? 'SYNCING...' : 'SYNC NOW'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowChannelConfig(!showChannelConfig)}
+                    className="p-1.5 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-[#A8A8A5] hover:text-white transition-colors cursor-pointer"
+                    title="Configure Discord #daily-mints Channel ID"
+                  >
+                    <Info className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             </div>
 
+            {/* Optional Channel ID Config Input */}
+            {showChannelConfig && (
+              <form
+                onSubmit={handleCustomChannelSync}
+                className="p-3.5 rounded-xl bg-[#0B0B0C] border border-[#26262B] space-y-2 animate-in fade-in"
+              >
+                <div className="text-xs font-mono text-white font-semibold flex items-center gap-2">
+                  <Radio className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>Daily Mints Channel Sync Settings</span>
+                </div>
+                <p className="text-[11px] font-sans text-[#888885]">
+                  Currently synced to channel ID{' '}
+                  <strong className="text-white font-mono">{dailyMintsChannel.channelId}</strong>{' '}
+                  ({dailyMintsChannel.channelName}).
+                  {dailyMintsSyncedAt && (
+                    <span> Last synced: {safeFormatDateTime(dailyMintsSyncedAt, 'datetime')}.</span>
+                  )}
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={customChannelInput}
+                    onChange={(e) => setCustomChannelInput(e.target.value)}
+                    placeholder="Enter Discord Channel ID (e.g. 1510205687886647317)"
+                    className="flex-1 min-h-[44px] px-3 py-2 rounded-lg bg-[#141416] border border-[#2B2D31] text-base sm:text-xs font-mono text-white placeholder:text-[#555558] focus:outline-none focus:border-[#38BDF8]"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[44px] px-4 py-2 rounded-lg bg-[#38BDF8] text-black font-mono text-xs font-bold hover:bg-[#0ea5e9] transition-colors cursor-pointer"
+                  >
+                    SYNC NOW
+                  </button>
+                </div>
+              </form>
+            )}
+
             {/* Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-mono">
               {[
-                { id: 'ALL', label: `ALL LIVE (${sortedDailyMints.length})` },
-                { id: 'TODAY', label: 'ENDING TODAY' },
-                { id: 'ENDING', label: 'ENDING IN 24H' },
+                { id: 'ALL', label: `ALL IN SEQUENCE (${sortedDailyMints.length})` },
+                { id: 'FREE', label: 'FREE MINT' },
+                { id: 'WL', label: 'WL / AL' },
+                { id: 'TODAY', label: 'TODAY' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -614,11 +684,11 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
               ))}
             </div>
 
-            {/* Tessera calendar list */}
-            {isRafflesLoading && sortedDailyMints.length === 0 ? (
+            {/* Sequenced Daily Mints List */}
+            {isDailyMintsSyncing && sortedDailyMints.length === 0 ? (
               <div className="p-12 text-center text-xs font-mono text-[#888885] space-y-3">
                 <div className="w-8 h-8 mx-auto border-2 border-[#38BDF8] border-t-transparent rounded-full animate-spin" />
-                <p>Syncing live mint dates from Tessera...</p>
+                <p>Syncing daily mints in sequence from #daily-mints...</p>
               </div>
             ) : filteredDailyMints.length === 0 ? (
               <div className="p-8 rounded-xl bg-[#0B0B0C] border border-[#242428] text-center space-y-3">
@@ -626,20 +696,33 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 <div className="text-white font-bold text-sm">
                   {sortedDailyMints.length > 0
                     ? 'No mints match this filter.'
-                    : 'No active Tessera mints are currently scheduled.'}
+                    : isDailyMintsBotConfigured
+                    ? 'No mints posted in the latest daily #daily-mints batch yet.'
+                    : '#daily-mints Channel Connected — Awaiting Discord Bot Read Token'}
                 </div>
                 <p className="text-xs font-sans text-[#888885] max-w-lg mx-auto leading-relaxed">
-                  Tessera has no active raffle entries for Alpha Collective right now. This calendar refreshes automatically when a Tessera mint becomes available.
+                  {isDailyMintsBotConfigured
+                    ? `Channel ${dailyMintsChannel.channelId} (#daily-mints) is synced daily. New entries posted in Discord will automatically appear here in sequence (#01, #02, #03...).`
+                    : `Your #daily-mints webhook resolved to Discord channel ${dailyMintsChannel.channelId}. Because Discord webhooks only send messages and cannot list channel message history, add DISCORD_BOT_TOKEN with Read Message History permission in server Secrets to stream daily mint posts in sequence.`}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <button
                     type="button"
-                    onClick={() => refreshRaffles()}
+                    onClick={() => syncMints(true)}
                     className="px-3.5 py-2 rounded-lg bg-[#1C1C21] hover:bg-[#25252B] border border-[#2B2D31] text-white text-xs font-mono font-semibold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    REFRESH CALENDAR
+                    RETRY DAILY SYNC
                   </button>
+                  <a
+                    href={`https://discord.com/channels/${dailyMintsChannel.guildId}/${dailyMintsChannel.channelId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#38BDF8] text-black text-xs font-mono font-bold hover:bg-[#0ea5e9] transition-colors"
+                  >
+                    OPEN #DAILY-MINTS ON DISCORD
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </div>
             ) : (
@@ -649,12 +732,12 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                     key={item.id}
                     className="p-5 rounded-xl bg-[#0E0E10] border border-[#2B2D31] hover:border-[#38BDF8]/40 transition-all space-y-4"
                   >
-                    {/* Top: Closing date, title & Tessera metadata */}
+                    {/* Top: Sequence Badge, Title & Metadata */}
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
                         <div className="w-11 h-11 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/35 text-[#38BDF8] font-mono font-bold text-sm flex flex-col items-center justify-center shrink-0">
-                          <span className="text-[9px] text-[#38BDF8]/70 leading-none">ENDS</span>
-                          <span>{new Date(item.endAt).getDate()}</span>
+                          <span className="text-[9px] text-[#38BDF8]/70 leading-none">SEQ</span>
+                          <span>#{String(item.sequence).padStart(2, '0')}</span>
                         </div>
 
                         <div>
@@ -669,30 +752,30 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
 
                             <span
                               className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
-                                item.mintPrice.toLowerCase().includes('free')
+                                String(item.mintPrice || '').toLowerCase().includes('free')
                                   ? 'bg-[#10B981]/15 text-[#34D399] border border-[#10B981]/30'
                                   : 'bg-[#F59E0B]/15 text-[#FBBF24] border border-[#F59E0B]/30'
                               }`}
                             >
-                              {item.mintPrice}
+                              {item.mintPrice || 'TBA'}
                             </span>
 
                             <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#1F1F24] text-[#D4D4D0] border border-[#2B2D31]">
-                              {item.status}
+                              {item.status || 'TODAY'}
                             </span>
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-mono text-[#A8A8A5]">
                             <img
-                              src={item.author.avatar}
-                              alt={item.author.name}
+                              src={item.author?.avatar || '/assets/team/NFTGuroETH.jpg'}
+                              alt={item.author?.name || 'Alpha Team'}
                               className="w-4 h-4 rounded-full object-cover border border-white/20"
                             />
                             <span>
-                              Posted by <strong className="text-white">@{item.author.handle}</strong>
+                              Posted by <strong className="text-white">@{item.author?.handle || 'alphacollective'}</strong>
                             </span>
                             <span>•</span>
-                            <span>Supply: {item.supply}</span>
+                            <span>Supply: {item.supply || 'TBA'}</span>
                           </div>
                         </div>
                       </div>
@@ -702,7 +785,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                           MINT WINDOW
                         </span>
                         <span className="text-sm font-mono font-bold text-[#38BDF8]">
-                          {item.mintTime}
+                          {item.mintTime || 'TBA'}
                         </span>
                       </div>
                     </div>
@@ -717,7 +800,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                     {/* Action Footer */}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#1C1C21] text-xs font-mono">
                       <span className="text-[11px] text-[#888885]">
-                        Opens {new Date(item.postedAt).toLocaleString()}
+                        Posted {safeFormatDateTime(item.postedAt, 'datetime')}
                       </span>
 
                       <div className="flex flex-wrap items-center gap-2">
@@ -739,7 +822,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                             rel="noopener noreferrer"
                             className="px-3.5 py-1.5 rounded-lg bg-[#38BDF8] hover:bg-[#0ea5e9] text-black text-xs font-mono font-bold flex items-center gap-1 transition-all shadow-[0_0_12px_rgba(56,189,248,0.25)]"
                           >
-                            <span>OPEN ON TESSERA</span>
+                            <span>MINT LINK</span>
                             <ExternalLink className="w-3 h-3" />
                           </a>
                         )}
@@ -821,7 +904,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 </span>
                 {marketsSyncedAt && (
                   <span className="text-[10px] font-mono text-[#A8A8A5] bg-[#1E1F22] px-2 py-0.5 rounded-full border border-[#2B2D31]">
-                    UPDATED: {new Date(marketsSyncedAt).toLocaleTimeString()}
+                    UPDATED: {safeFormatDateTime(marketsSyncedAt, 'time')}
                   </span>
                 )}
               </div>
@@ -864,13 +947,13 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 {marketGlobalStats && (
                   <span
                     className={`text-[10px] block mt-0.5 ${
-                      marketGlobalStats.marketCapChange24hPct >= 0
+                      Number(marketGlobalStats.marketCapChange24hPct) >= 0
                         ? 'text-[#34D399]'
                         : 'text-[#F87171]'
                     }`}
                   >
-                    {marketGlobalStats.marketCapChange24hPct >= 0 ? '+' : ''}
-                    {marketGlobalStats.marketCapChange24hPct.toFixed(2)}% (24h)
+                    {Number(marketGlobalStats.marketCapChange24hPct) >= 0 ? '+' : ''}
+                    {safeModalFixed(marketGlobalStats.marketCapChange24hPct, 2)}% (24h)
                   </span>
                 )}
               </div>
@@ -888,7 +971,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 <span className="text-[#888885] text-[10px] block uppercase">BTC Dominance</span>
                 <span className="text-base font-bold text-[#F59E0B]">
                   {marketGlobalStats
-                    ? `${marketGlobalStats.btcDominance.toFixed(1)}%`
+                    ? `${safeModalFixed(marketGlobalStats.btcDominance, 1, '0.0')}%`
                     : '—'}
                 </span>
               </div>
@@ -898,8 +981,9 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                 {topGainerCoin ? (
                   <div>
                     <span className="text-base font-bold text-[#34D399]">
-                      {topGainerCoin.symbol} {topGainerCoin.priceChangePercentage24h >= 0 ? '+' : ''}
-                      {topGainerCoin.priceChangePercentage24h.toFixed(2)}%
+                      {topGainerCoin.symbol}{' '}
+                      {Number(topGainerCoin.priceChangePercentage24h) >= 0 ? '+' : ''}
+                      {safeModalFixed(topGainerCoin.priceChangePercentage24h, 2)}%
                     </span>
                   </div>
                 ) : (
@@ -1010,7 +1094,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                               }`}
                             >
                               {isPos ? '▲ +' : '▼ '}
-                              {coin.priceChangePercentage24h.toFixed(2)}% (24h)
+                              {safeModalFixed(coin.priceChangePercentage24h, 2)}% (24h)
                             </span>
                           </div>
                         </div>
@@ -1074,7 +1158,7 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
                         <div className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded bg-[#0B0B0C] border border-[#1E1E22]">
                           <span className="text-[#888885] text-[10px] block">FROM ATH</span>
                           <span className="text-[#F87171] font-semibold">
-                            {coin.athChangePercentage.toFixed(1)}%
+                            {safeModalFixed(coin.athChangePercentage, 1, '0.0')}%
                           </span>
                         </div>
                       </div>
@@ -1089,4 +1173,3 @@ export const PillarDetailModal: React.FC<PillarDetailModalProps> = ({
     </div>
   );
 };
-

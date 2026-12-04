@@ -27,14 +27,23 @@ export const useDiscordSync = (guildId: string = DEFAULT_GUILD_ID, inviteCode?: 
         });
 
         if (response.ok) {
-          const data = await response.json();
-          if (isMounted && data) {
-            const voiceUsers = data.members?.filter((m: any) => m.game || m.channel_id) || [];
-            const voiceMembersCount = Math.max(voiceUsers.length, Math.round((data.presence_count || 1) * 0.25));
+          const data = await response.json().catch(() => null);
+          if (isMounted && data && typeof data === 'object') {
+            const membersArr = Array.isArray(data.members) ? data.members : [];
+            const voiceUsers = membersArr.filter((m: any) => m && (m.game || m.channel_id));
+            const rawPresence = Number(data.presence_count);
+            const presenceCount =
+              Number.isFinite(rawPresence) && rawPresence > 0
+                ? Math.round(rawPresence)
+                : membersArr.length || 48;
+            const voiceMembersCount = Math.max(
+              voiceUsers.length,
+              Math.round(presenceCount * 0.25)
+            );
 
             setSyncState({
-              onlineCount: data.presence_count || (data.members?.length ?? 48),
-              totalMembers: Math.max(1200, (data.presence_count || 48) * 4),
+              onlineCount: presenceCount,
+              totalMembers: Math.max(1200, presenceCount * 4),
               voiceCount: voiceMembersCount > 0 ? voiceMembersCount : 16,
             });
             return;
@@ -54,10 +63,12 @@ export const useDiscordSync = (guildId: string = DEFAULT_GUILD_ID, inviteCode?: 
           });
 
           if (inviteRes.ok) {
-            const inviteData = await inviteRes.json();
+            const inviteData = await inviteRes.json().catch(() => null);
             if (isMounted && inviteData?.guild) {
-              const online = inviteData.approximate_presence_count || 48;
-              const total = inviteData.approximate_member_count || 1250;
+              const rawOnline = Number(inviteData.approximate_presence_count);
+              const rawTotal = Number(inviteData.approximate_member_count);
+              const online = Number.isFinite(rawOnline) && rawOnline > 0 ? Math.round(rawOnline) : 48;
+              const total = Number.isFinite(rawTotal) && rawTotal > 0 ? Math.round(rawTotal) : 1250;
               const estimatedVoice = Math.max(8, Math.round(online * 0.28));
 
               setSyncState({

@@ -90,6 +90,65 @@ const INITIAL_ACTIVE_RAFFLES: TesseraRaffle[] = [];
 
 const INITIAL_ENDED_RAFFLES: TesseraRaffle[] = [];
 
+const toSafeNumber = (val: unknown, fallback = 0): number => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const normalizeRaffle = (r: any, idx: number): TesseraRaffle | null => {
+  if (!r || typeof r !== 'object') return null;
+  const raffleId = String(r.raffleId || r.slug || `raffle-${idx}`);
+  return {
+    raffleId,
+    slug: String(r.slug || raffleId),
+    title: String(r.title || 'Alpha Collective Raffle'),
+    description: String(r.description || ''),
+    raffleUrl: String(r.raffleUrl || 'https://tesserapp.org'),
+    status: r.status === 'active' ? 'active' : 'ended',
+    createdAt: String(r.createdAt || ''),
+    startAt: String(r.startAt || ''),
+    endAt: String(r.endAt || r.endsAt || ''),
+    endedAt: r.endedAt ? String(r.endedAt) : null,
+    entryCount: toSafeNumber(r.entryCount, 0),
+    participantCount: toSafeNumber(r.participantCount, 0),
+    winnerCount: toSafeNumber(r.winnerCount, 1),
+    tiers: Array.isArray(r.tiers)
+      ? r.tiers
+          .filter((t: any) => t && typeof t === 'object')
+          .map((t: any) => ({
+            name: String(t.name || 'WL'),
+            count: toSafeNumber(t.count, 0),
+          }))
+      : [],
+    drawn: Boolean(r.drawn),
+    requiredWalletType: String(r.requiredWalletType || 'EVM'),
+    image: typeof r.image === 'string' ? r.image : '',
+    banner: typeof r.banner === 'string' ? r.banner : null,
+    teamName: String(r.teamName || 'Alpha Collective'),
+    teamId: String(r.teamId || ''),
+    teamPfp: typeof r.teamPfp === 'string' ? r.teamPfp : '',
+    discordInvite: String(r.discordInvite || 'https://discord.gg/awSJ7sRYMu'),
+    partnerXHandle: typeof r.partnerXHandle === 'string' ? r.partnerXHandle : null,
+    runner: {
+      displayName: String(r.runner?.displayName || 'Alpha Collective'),
+      discordUsername: String(r.runner?.discordUsername || ''),
+      discordId: String(r.runner?.discordId || ''),
+      xUsername: String(r.runner?.xUsername || ''),
+    },
+    roleBoosts: Array.isArray(r.roleBoosts)
+      ? r.roleBoosts
+          .filter((rb: any) => rb && typeof rb === 'object')
+          .map((rb: any) => ({
+            roleName: String(rb.roleName || 'Role'),
+            multiplier: toSafeNumber(rb.multiplier, 1),
+          }))
+      : [],
+    requirements: Array.isArray(r.requirements)
+      ? r.requirements.filter((req: any) => req && typeof req === 'object')
+      : [],
+  };
+};
+
 let sharedCache: {
   activeRaffles: TesseraRaffle[];
   endedRaffles: TesseraRaffle[];
@@ -137,31 +196,42 @@ export function useTesseraRaffles(): TesseraRafflesState {
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = await res.json();
-      if (Array.isArray(data.activeRaffles)) {
-        setActiveRaffles(data.activeRaffles);
-        setEndedRaffles(Array.isArray(data.endedRaffles) ? data.endedRaffles : []);
-        const nextStats = data.stats || {
-          activeCount: data.activeRaffles.length,
-          endedCount: Array.isArray(data.endedRaffles)
-            ? data.endedRaffles.length
-            : 0,
-          totalActiveWinners: data.activeRaffles.reduce(
-            (acc: number, r: TesseraRaffle) => acc + (r.winnerCount || 0),
-            0
+      const data = await res.json().catch(() => null);
+      if (data && Array.isArray(data.activeRaffles)) {
+        const safeActive = data.activeRaffles
+          .map((r: any, idx: number) => normalizeRaffle(r, idx))
+          .filter((r: TesseraRaffle | null): r is TesseraRaffle => r !== null);
+        const safeEnded = Array.isArray(data.endedRaffles)
+          ? data.endedRaffles
+              .map((r: any, idx: number) => normalizeRaffle(r, idx))
+              .filter((r: TesseraRaffle | null): r is TesseraRaffle => r !== null)
+          : [];
+
+        const rawStats = data.stats && typeof data.stats === 'object' ? data.stats : null;
+        const nextStats = {
+          activeCount: toSafeNumber(rawStats?.activeCount, safeActive.length),
+          endedCount: toSafeNumber(rawStats?.endedCount, safeEnded.length),
+          totalActiveWinners: toSafeNumber(
+            rawStats?.totalActiveWinners,
+            safeActive.reduce((acc, r) => acc + r.winnerCount, 0)
           ),
-          totalActiveEntries: data.activeRaffles.reduce(
-            (acc: number, r: TesseraRaffle) => acc + (r.entryCount || 0),
-            0
+          totalActiveEntries: toSafeNumber(
+            rawStats?.totalActiveEntries,
+            safeActive.reduce((acc, r) => acc + r.entryCount, 0)
           ),
         };
+        const nextSyncedAt =
+          typeof data.syncedAt === 'string' ? data.syncedAt : new Date().toISOString();
+
+        setActiveRaffles(safeActive);
+        setEndedRaffles(safeEnded);
         setStats(nextStats);
-        setSyncedAt(data.syncedAt || new Date().toISOString());
+        setSyncedAt(nextSyncedAt);
         sharedCache = {
-          activeRaffles: data.activeRaffles,
-          endedRaffles: Array.isArray(data.endedRaffles) ? data.endedRaffles : [],
+          activeRaffles: safeActive,
+          endedRaffles: safeEnded,
           stats: nextStats,
-          syncedAt: data.syncedAt || new Date().toISOString(),
+          syncedAt: nextSyncedAt,
         };
       }
     } catch (err: any) {
